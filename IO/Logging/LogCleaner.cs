@@ -61,7 +61,7 @@ public static class LogCleaner
             if (Core.LocalAdmin.Configuration!.DeleteOldRoundLogs ||
                 Core.LocalAdmin.Configuration.CompressOldRoundLogs)
             {
-                string root = Core.LocalAdmin.GameLogsPath ?? $"{PathManager.GameUserDataRoot}ServerLogs{Path.DirectorySeparatorChar}{Core.LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
+                string root = PathManager.GetGameLogsDir(Core.LocalAdmin.GamePort);
 
                 if (Directory.Exists(root))
                 {
@@ -100,7 +100,7 @@ public static class LogCleaner
                                 Core.LocalAdmin.Configuration.RoundLogsCompressionThresholdDays)
                             {
                                 stage = "Compression - p2";
-                                var p2 = $"{root}LA-ToCompress-{d}{Path.DirectorySeparatorChar}";
+                                var p2 = $@"{root}LA-ToCompress-{d}\";
                                 Directory.CreateDirectory(p2);
 
                                 stage = "Compression - moving";
@@ -203,7 +203,7 @@ public static class LogCleaner
 
             if (Core.LocalAdmin.Configuration.LaDeleteOldLogs)
             {
-                string root = Core.LocalAdmin.LaLogsPath ?? $"{PathManager.GameUserDataRoot}{Logger.LogFolderName}{Path.DirectorySeparatorChar}{Core.LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
+                string root = PathManager.GetLaLogsDir(Core.LocalAdmin.GamePort);
                 if (Directory.Exists(root))
                 {
                     foreach (string file in Directory.GetFiles(root, "LocalAdmin Log *", SearchOption.TopDirectoryOnly))

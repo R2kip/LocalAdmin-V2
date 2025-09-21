@@ -6,11 +6,11 @@ namespace LocalAdmin.V2.IO.Logging;
 
 public static class Logger
 {
-    internal const string LogFolderName = "LocalAdminLogs";
     private static StringBuilder? _sb;
     private static bool _logging;
     private static string? _logPath;
     private static ulong _totalLength, _totalEntries;
+
 
     public static void Initialize()
     {
@@ -19,7 +19,7 @@ public static class Logger
         if (_logging)
             EndLogging();
 
-        string dir = Core.LocalAdmin.LaLogsPath ?? PathManager.GameUserDataRoot + LogFolderName + Path.DirectorySeparatorChar + Core.LocalAdmin.GamePort + Path.DirectorySeparatorChar;
+        string dir = PathManager.GetLaLogsDir(Core.LocalAdmin.GamePort);
         Directory.CreateDirectory(dir);
 
         _totalLength = 0;
@@ -64,7 +64,7 @@ public static class Logger
                 return;
 
             _totalEntries++;
-            _totalLength += (uint)text.Length;
+            _totalLength += (ulong)text.Length;
 
             if (_totalEntries > Core.LocalAdmin.LogEntriesLimit && Core.LocalAdmin.LogEntriesLimit > 0)
             {

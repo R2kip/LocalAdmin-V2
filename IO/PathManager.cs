@@ -3,29 +3,47 @@ using System.IO;
 
 namespace LocalAdmin.V2.IO;
 
-internal static class PathManager
+public static class PathManager
 {
-    internal static readonly string GameUserDataRoot;
-    internal static readonly string ConfigPath;
-    internal static readonly string InternalJsonDataPath;
+    public static string GameUserDataDir { get; }
+    public static string ConfigDir { get; }
+    public static string InternalJsonDataPath { get; }
+    public static string LaLogsDir { get; internal set; }
+    public static string GameLogsDir { get; internal set; }
+    public static string CurrectConfigPath { get; internal set; }
+    public static string GlobalConfigPath { get; }
+    public static string StartupArgsPath { get; }
+    public static string HosterPolicyPath { get;  }
+
+    public static bool ConfigPathOverriden { get; internal set; }
 
     static PathManager()
     {
-        ProcessHostPolicy();
+        bool configDirOverride = ProcessHostPolicy();
 
-        GameUserDataRoot = _configDirOverride
-            ? $"AppData{Path.DirectorySeparatorChar}"
-            : $"{GetSpecialFolderPath()}SCP Secret Laboratory{Path.DirectorySeparatorChar}";
+        GameUserDataDir = configDirOverride ? @"AppData\" : $@"{GetSpecialFolder()}SCP Secret Laboratory\";
 
-        ConfigPath = $"{GameUserDataRoot}config{Path.DirectorySeparatorChar}";
+        ConfigDir = $@"{GameUserDataDir}config\";
 
-        InternalJsonDataPath = $"{ConfigPath}localadmin_internal_data.json";
+        InternalJsonDataPath = $"{ConfigDir}localadmin_internal_data.json";
+
+        LaLogsDir = $@"{GameUserDataDir}LocalAdminLogs\%PORT%\";
+        GameLogsDir = $@"{GameUserDataDir}ServerLogs\%PORT%\";
+        CurrectConfigPath = $@"{ConfigDir}%PORT%\config_localadmin.txt";
+
+        GlobalConfigPath = $"{ConfigDir}config_localadmin_global.txt";
+        StartupArgsPath = $"{ConfigDir}laargs.txt";
+        HosterPolicyPath = "hoster_policy.txt";
     }
 
     internal static bool CorrectPathFound { get; private set; }
-    private static bool _configDirOverride;
 
-    private static string GetSpecialFolderPath()
+    internal static string GetLaLogsDir(ushort port) => LaLogsDir.Replace("%PORT%", port.ToString());
+    internal static string GetGameLogsDir(ushort port) => GameLogsDir.Replace("%PORT%", port.ToString());
+    internal static string GetConfigPath(ushort port) => CurrectConfigPath.Replace("%PORT%", port.ToString());
+
+
+    private static string GetSpecialFolder()
     {
         try
         {
@@ -34,7 +52,7 @@ internal static class PathManager
             if (!string.IsNullOrWhiteSpace(path))
             {
                 CorrectPathFound = true;
-                return path + Path.DirectorySeparatorChar;
+                return path + '\\';
             }
 
             path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -44,11 +62,10 @@ internal static class PathManager
                 CorrectPathFound = true;
 
                 if (OperatingSystem.IsLinux())
-                    return $"{path}{Path.DirectorySeparatorChar}.config{Path.DirectorySeparatorChar}";
+                    return $@"{path}\.config\";
 
                 if (OperatingSystem.IsWindows())
-                    return
-                        $"{path}{Path.DirectorySeparatorChar}AppData{Path.DirectorySeparatorChar}Roaming{Path.DirectorySeparatorChar}";
+                    return $@"{path}\AppData\Roaming\";
 
                 ConsoleUtil.WriteLine("Failed to get special folder path - unsupported platform!", ConsoleColor.Red);
                 throw new PlatformNotSupportedException();
@@ -68,30 +85,28 @@ internal static class PathManager
         }
     }
 
-    private static void ProcessHostPolicy()
+    private static bool ProcessHostPolicy()
     {
         try
         {
-            _configDirOverride = false;
+            if (!File.Exists(HosterPolicyPath))
+                return false;
 
-            if (!File.Exists("hoster_policy.txt"))
-                return;
-
-            string[] lines = File.ReadAllLines("hoster_policy.txt");
+            string[] lines = File.ReadAllLines(HosterPolicyPath);
 
             foreach (string l in lines)
             {
                 if (!l.Contains("gamedir_for_configs: true", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                _configDirOverride = true;
                 ConsoleUtil.WriteLine("Applied policy: gamedir_for_configs: true", ConsoleColor.Gray);
-                break;
+                return true;
             }
         }
         catch (Exception e)
         {
-            ConsoleUtil.WriteLine($"Failed to process hoster_policy.txt file: {e.Message}", ConsoleColor.Red);
+            ConsoleUtil.WriteLine($"Failed to process {HosterPolicyPath} file: {e.Message}", ConsoleColor.Red);
         }
+        return false;
     }
 }

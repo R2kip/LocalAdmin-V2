@@ -22,8 +22,7 @@ public static class ConfigWizard
         Retry:
         Console.WriteLine("Welcome to LocalAdmin Configuration Wizard!");
         Console.WriteLine();
-        Console.WriteLine(
-            $"We will ask you a couple of questions. You can always change your answers by running LocalAdmin with \"--reconfigure\" argument or manually editing configuration files in {LocalAdmin.ConfigPath ?? PathManager.GameUserDataRoot}config directory.");
+        Console.WriteLine($"We will ask you a couple of questions. You can always change your answers by running LocalAdmin with \"--reconfigure\" argument or manually editing configuration files in {PathManager.ConfigDir} directory.");
         Console.WriteLine();
 
         Console.WriteLine(LocalAdmin.Configuration == null ? "This is the default LocalAdmin configuration:" : "That's your current LocalAdmin configuration:");
@@ -152,8 +151,7 @@ public static class ConfigWizard
         }
 
         LocalAdmin.Configuration.LaLogsUseZForUtc = BoolInput("Should UTC timezone should be displayed as \"Z\" instead of \"+00:00\"?");
-        if (LocalAdmin.Configuration is { LaLogsUseZForUtc: true, LaLiveViewUseUtc: true } &&
-            withoutTimezone != null)
+        if (LocalAdmin.Configuration is { LaLogsUseZForUtc: true, LaLiveViewUseUtc: true } && withoutTimezone != null)
             LocalAdmin.Configuration.LaLiveViewTimeFormat = $"{withoutTimezone}Z";
 
         LocalAdmin.Configuration.LaShowStdoutStderr = BoolInput("Should standard outputs (contain a lot of debug information) be visible on the LocalAdmin live view?");
@@ -202,15 +200,14 @@ public static class ConfigWizard
         while (true)
         {
             Console.WriteLine($"{question} [yes/no]: ");
-            string? input = Console.ReadLine();
 
-            if (input == null) continue;
-            if (input.Equals("y", StringComparison.OrdinalIgnoreCase) ||
-                input.Equals("yes", StringComparison.OrdinalIgnoreCase))
-                return true;
-            if (input.Equals("n", StringComparison.OrdinalIgnoreCase) ||
-                input.Equals("no", StringComparison.OrdinalIgnoreCase))
-                return false;
+            switch (Console.ReadLine()?.ToLower())
+            {
+                case "y" or "yes":
+                    return true;
+                case "n" or "no":
+                    return false;
+            }
         }
     }
 
@@ -219,10 +216,8 @@ public static class ConfigWizard
         while (true)
         {
             Console.WriteLine($"{question} ");
-            string? input = Console.ReadLine();
 
-            if (input == null) continue;
-            if (ushort.TryParse(input, out ushort u))
+            if (ushort.TryParse(Console.ReadLine(), out ushort u))
                 return u;
         }
     }
@@ -231,116 +226,51 @@ public static class ConfigWizard
     {
         var input = "0";
 
-        if (LocalAdmin.ConfigPath != null)
-            silent = true;
-
-        if (!silent)
+        if (!PathManager.ConfigPathOverriden && !silent)
         {
-            while (!string.IsNullOrWhiteSpace(input) && !input.Equals("this", StringComparison.OrdinalIgnoreCase) &&
-                !input.Equals("global", StringComparison.OrdinalIgnoreCase))
+            while (!string.IsNullOrWhiteSpace(input) && input is not "this" and not "global")
             {
                 Console.WriteLine(
                     $"Do you want to save the configuration only for THIS server (on port {LocalAdmin.GamePort} or should it become a GLOBAL configuration (default one for all future servers - servers not configured yet)? [this/global]: ");
-                input = Console.ReadLine();
+                input = Console.ReadLine()?.ToLower().Trim();
             }
         }
-        else input = "this";
+        else
+            input = "this";
 
-        if (LocalAdmin.ConfigPath != null)
-        {
-            LocalAdmin.CurrentConfigPath = LocalAdmin.ConfigPath;
-            DirectoryInfo? parent = Directory.GetParent(LocalAdmin.ConfigPath);
-
-            if (parent == null)
-            {
-                Console.WriteLine("FATAL ERROR: Can't create config directory (Directory processing error).");
-                Console.WriteLine($"Path: {LocalAdmin.ConfigPath}");
-                Environment.Exit(1);
-                return;
-            }
-
-            if (!parent.Exists)
-            {
-                try
-                {
-                    Directory.CreateDirectory(parent.FullName);
-                }
-                catch (Exception e)
-                {
-                    Console.WriteLine("FATAL ERROR: Can't create config directory.");
-                    Console.WriteLine($"Path: {parent.FullName}");
-                    Console.WriteLine($"Exception: {e.Message}");
-                    Environment.Exit(1);
-                    return;
-                }
-            }
-
-            try
-            {
-                File.Delete(parent.FullName);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine("FATAL ERROR: Can't delete config file.");
-                Console.WriteLine($"Path: {parent.FullName}");
-                Console.WriteLine($"Exception: {e.Message}");
-                Environment.Exit(1);
-                return;
-            }
-
-            try
-            {
-                File.WriteAllText(LocalAdmin.ConfigPath, LocalAdmin.Configuration!.SerializeConfig(), Encoding.UTF8);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine("FATAL ERROR: Can't write config file.");
-                Console.WriteLine($"Path: {LocalAdmin.ConfigPath}");
-                Console.WriteLine($"Exception: {e.Message}");
-                Environment.Exit(1);
-                return;
-            }
-
-            Console.WriteLine("Configuration saved!");
-            return;
-        }
-
-        var cfgPath =
-            $"{PathManager.GameUserDataRoot}config{Path.DirectorySeparatorChar}{LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
+        string cfgPath = PathManager.GetConfigPath(LocalAdmin.GamePort);
+        string cfgDir = Path.GetDirectoryName(cfgPath)!;
 
         try
         {
-            Directory.CreateDirectory(cfgPath);
+            Directory.CreateDirectory(cfgDir);
         }
         catch (Exception e)
         {
             Console.WriteLine("FATAL ERROR: Can't create config directory.");
+            Console.WriteLine($"Path: {cfgDir}");
+            Console.WriteLine($"Exception: {e.Message}");
+            Environment.Exit(1);
+            return;
+        }
+
+        try
+        {
+            File.Delete(cfgPath);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("FATAL ERROR: Can't delete config file.");
             Console.WriteLine($"Path: {cfgPath}");
             Console.WriteLine($"Exception: {e.Message}");
             Environment.Exit(1);
             return;
         }
 
-        cfgPath += "config_localadmin.txt";
-
-        if (input != null && input.Equals("this", StringComparison.OrdinalIgnoreCase))
+        if (PathManager.ConfigPathOverriden || input is "this")
         {
             try
             {
-                File.Delete(cfgPath);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine("FATAL ERROR: Can't delete config file.");
-                Console.WriteLine($"Path: {cfgPath}");
-                Console.WriteLine($"Exception: {e.Message}");
-                Environment.Exit(1);
-                return;
-            }
-
-            try
-            {
-                LocalAdmin.CurrentConfigPath = cfgPath;
                 File.WriteAllText(cfgPath, LocalAdmin.Configuration!.SerializeConfig(), Encoding.UTF8);
             }
             catch (Exception e)
@@ -351,66 +281,51 @@ public static class ConfigWizard
                 Environment.Exit(1);
                 return;
             }
+        }
+        else
+        {
+            cfgPath = PathManager.GlobalConfigPath;
 
-            Console.WriteLine("Configuration saved!");
-            return;
-        }
+            try
+            {
+                Directory.CreateDirectory(PathManager.ConfigDir);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("FATAL ERROR: Can't create **GLOBAL** config directory.");
+                Console.WriteLine($"Path: {PathManager.ConfigDir}");
+                Console.WriteLine($"Exception: {e.Message}");
+                Environment.Exit(1);
+                return;
+            }
 
-        try
-        {
-            File.Delete(cfgPath);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine("FATAL ERROR: Can't delete **LOCAL** config file.");
-            Console.WriteLine($"Path: {cfgPath}");
-            Console.WriteLine($"Exception: {e.Message}");
-            Environment.Exit(1);
-            return;
-        }
+            try
+            {
+                File.Delete(cfgPath);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("FATAL ERROR: Can't delete **GLOBAL** config file.");
+                Console.WriteLine($"Path: {cfgPath}");
+                Console.WriteLine($"Exception: {e.Message}");
+                Environment.Exit(1);
+                return;
+            }
 
-        cfgPath = $"{PathManager.GameUserDataRoot}config{Path.DirectorySeparatorChar}";
+            try
+            {
+                File.WriteAllText(cfgPath, LocalAdmin.Configuration!.SerializeConfig(), Encoding.UTF8);
+                PathManager.CurrectConfigPath = cfgPath;
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("FATAL ERROR: Can't write **GLOBAL** config file.");
+                Console.WriteLine($"Path: {cfgPath}");
+                Console.WriteLine($"Exception: {e.Message}");
+                Environment.Exit(1);
+                return;
+            }
 
-        try
-        {
-            Directory.CreateDirectory(cfgPath);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine("FATAL ERROR: Can't  **GLOBAL** config directory.");
-            Console.WriteLine($"Path: {cfgPath}");
-            Console.WriteLine($"Exception: {e.Message}");
-            Environment.Exit(1);
-            return;
-        }
-
-        cfgPath += "config_localadmin_global.txt";
-
-        try
-        {
-            File.Delete(cfgPath);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine("FATAL ERROR: Can't delete **GLOBAL** config file.");
-            Console.WriteLine($"Path: {cfgPath}");
-            Console.WriteLine($"Exception: {e.Message}");
-            Environment.Exit(1);
-            return;
-        }
-
-        try
-        {
-            LocalAdmin.CurrentConfigPath = cfgPath;
-            File.WriteAllText(cfgPath, LocalAdmin.Configuration!.SerializeConfig(), Encoding.UTF8);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine("FATAL ERROR: Can't write **GLOBAL** config file.");
-            Console.WriteLine($"Path: {cfgPath}");
-            Console.WriteLine($"Exception: {e.Message}");
-            Environment.Exit(1);
-            return;
         }
 
         Console.WriteLine("Configuration saved!");

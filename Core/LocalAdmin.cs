@@ -66,8 +66,8 @@ public sealed class LocalAdmin : IDisposable
 
     internal TcpServer? Server { get; private set; }
     internal bool EnableGameHeartbeat { get; private set; }
-
     internal static bool Exited { get; private set; }
+
     private static bool _firstRun = true;
     private static string[] _gameArguments = [];
     private static bool _processRefreshFail;
@@ -79,7 +79,6 @@ public sealed class LocalAdmin : IDisposable
     private static int? _processId;
     internal static LocalAdmin? Singleton;
     internal static ushort GamePort;
-    internal static string? ConfigPath, CurrentConfigPath, LaLogsPath, GameLogsPath;
     internal static ulong LogLengthLimit = 25000000000, LogEntriesLimit = 10000000000;
     internal static Config? Configuration;
     internal static DataJson? DataJson;
@@ -315,17 +314,18 @@ public sealed class LocalAdmin : IDisposable
                             break;
 
                         case CaptureArgs.ConfigPath:
-                            ConfigPath = arg;
+                            PathManager.CurrectConfigPath = arg;
+                            PathManager.ConfigPathOverriden = true;
                             capture = CaptureArgs.None;
                             break;
 
                         case CaptureArgs.LaLogsPath:
-                            LaLogsPath = arg + Path.DirectorySeparatorChar;
+                            PathManager.LaLogsDir = arg + '\\';
                             capture = CaptureArgs.None;
                             break;
 
                         case CaptureArgs.GameLogsPath:
-                            GameLogsPath = arg + Path.DirectorySeparatorChar;
+                            PathManager.GameLogsDir = arg + '\\';
                             capture = CaptureArgs.None;
                             break;
 
@@ -358,7 +358,6 @@ public sealed class LocalAdmin : IDisposable
                                 ConsoleUtil.WriteLine(
                                     "logLengthLimit argument value must be an integer greater or equal to 0.",
                                     ConsoleColor.Red);
-                                LogLengthLimit = 25000000000UL;
                             }
 
                             capture = CaptureArgs.None;
@@ -376,7 +375,6 @@ public sealed class LocalAdmin : IDisposable
                                 ConsoleUtil.WriteLine(
                                     "logEntriesLimit argument value must be an integer greater or equal to 0.",
                                     ConsoleColor.Red);
-                                LogEntriesLimit = 10000000000UL;
                             }
 
                             capture = CaptureArgs.None;
@@ -389,28 +387,19 @@ public sealed class LocalAdmin : IDisposable
                 }
             }
 
-            if (ConfigPath != null)
-            {
-                CurrentConfigPath = ConfigPath;
+            string configPath = PathManager.GetConfigPath(GamePort);
 
-                if (await FileUtils.TryReadLinesAsync(ConfigPath, FileShare.Read) is { } configuration)
-                    Configuration = Config.DeserializeConfig([.. configuration]);
-                else
-                    reconfigure = true;
+            if (await FileUtils.TryReadLinesAsync(configPath, FileShare.Read) is { } configuration)
+            {
+                Configuration = Config.DeserializeConfig([.. configuration]);
+            }
+            else if (!PathManager.ConfigPathOverriden && await FileUtils.TryReadLinesAsync(PathManager.GlobalConfigPath, FileShare.Read) is { } globalConfiguration)
+            {
+                Configuration = Config.DeserializeConfig([.. globalConfiguration]);
             }
             else
             {
-                CurrentConfigPath = Path.Combine(PathManager.GameUserDataRoot, "config", GamePort.ToString(), "config_localadmin.txt");
-                if (await FileUtils.TryReadLinesAsync(CurrentConfigPath, FileShare.Read) is { } configuration)
-                    Configuration = Config.DeserializeConfig([.. configuration]);
-                else
-                {
-                    CurrentConfigPath = Path.Combine(PathManager.GameUserDataRoot, "config", "config_localadmin_global.txt");
-                    if (await FileUtils.TryReadLinesAsync(CurrentConfigPath, FileShare.Read) is { } globalConfiguration)
-                        Configuration = Config.DeserializeConfig([.. globalConfiguration]);
-                    else
-                        reconfigure = true;
-                }
+                reconfigure = true;
             }
 
             SetTerminalTitle();
@@ -880,7 +869,7 @@ public sealed class LocalAdmin : IDisposable
     {
         try
         {
-            Directory.CreateDirectory(PathManager.ConfigPath);
+            Directory.CreateDirectory(PathManager.ConfigDir);
 
             if (await FileUtils.TryReadJsonAsync(PathManager.InternalJsonDataPath, FileShare.Read, JsonGenerated.Default.DataJson) is { } dataJson)
             {

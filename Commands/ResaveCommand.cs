@@ -11,27 +11,23 @@ internal sealed class ResaveCommand() : CommandBase("resave", "Resaves the Local
 {
     internal override ValueTask Execute(string[] arguments)
     {
+        string configPath = PathManager.GetConfigPath(Core.LocalAdmin.GamePort);
+
         try
         {
-            if (Core.LocalAdmin.CurrentConfigPath == null)
-            {
-                ConsoleUtil.WriteLine("Failed to resave config - CurrentConfigPath is null.", ConsoleColor.Yellow);
-                return ValueTask.CompletedTask;
-            }
-
             if (Core.LocalAdmin.Configuration == null)
             {
                 ConsoleUtil.WriteLine("Failed to resave config - Configuration is null.", ConsoleColor.Yellow);
                 return ValueTask.CompletedTask;
             }
 
-            File.WriteAllText(Core.LocalAdmin.CurrentConfigPath, Core.LocalAdmin.Configuration.SerializeConfig(), Encoding.UTF8);
+            File.WriteAllText(configPath, Core.LocalAdmin.Configuration.SerializeConfig(), Encoding.UTF8);
             ConsoleUtil.WriteLine("LocalAdmin config has been resaved!", ConsoleColor.DarkGreen);
         }
         catch (Exception e)
         {
             ConsoleUtil.WriteLine("Failed to resave LocalAdmin config file!", ConsoleColor.Yellow);
-            ConsoleUtil.WriteLine($"Path: {Core.LocalAdmin.CurrentConfigPath}", ConsoleColor.Yellow);
+            ConsoleUtil.WriteLine($"Path: {configPath}", ConsoleColor.Yellow);
             ConsoleUtil.WriteLine($"Exception: {e.Message}", ConsoleColor.Yellow);
         }
         return ValueTask.CompletedTask;

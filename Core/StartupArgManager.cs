@@ -11,7 +11,7 @@ public static class StartupArgManager
     /// <summary>
     ///     Path to startup arguments file.
     /// </summary>
-    private static readonly string StartupArgsPath = Path.Combine(PathManager.ConfigPath, "laargs.txt");
+    private static readonly string StartupArgsPath = PathManager.StartupArgsPath;
 
     /// <summary>
     ///     Merges Command-line arguments and arguments in <paramref name="cmdArgs" />
@@ -26,15 +26,14 @@ public static class StartupArgManager
 
         try
         {
-            if (!File.Exists(StartupArgsPath))
-                return [.. startupArgs];
-
-            return [.. startupArgs, .. File.ReadLines(StartupArgsPath).Where(arg => !arg.StartsWith('#'))];
+            return File.Exists(StartupArgsPath)
+                ? [..startupArgs, ..File.ReadLines(StartupArgsPath).Where(arg => !arg.StartsWith('#'))]
+                : startupArgs;
         }
         catch (Exception ex)
         {
             ConsoleUtil.WriteLine($"An error occured while trying to merge arguments: {ex}", ConsoleColor.Red);
-            return [.. startupArgs];
+            return startupArgs;
         }
     }
 
