@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Threading;
@@ -10,13 +11,16 @@ public static class ConsoleUtil
 {
     private static readonly char[] ToTrim = ['\n', '\r'];
 
-    private static readonly Lock Lck = new();
+    private static readonly Lock Lock = new();
 
-    private static string? _liveTimestampPadding, _logsTimestampPadding;
+    [field: AllowNull, MaybeNull]
+    public static string LiveTimestampPadding => field ??= $"\n{new string(' ', GetLiveViewTimestamp().Length)} ";
+    [field: AllowNull, MaybeNull]
+    public static string LogsTimestampPadding => field ??= $"\n{new string(' ', GetLogsTimestamp().Length)} ";
 
     public static void Clear()
     {
-        lock (Lck)
+        lock (Lock)
         {
             try
             {
@@ -29,55 +33,33 @@ public static class ConsoleUtil
         }
     }
 
-    private static string GetLogsLocalTimestamp() => $"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture)}]";
-
-    private static string GetLogsUtcTimestamp() => Core.LocalAdmin.Configuration is { LaLogsUseZForUtc: true }
-        ? $"[{DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)}Z]"
-        : $"[{DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture)}]";
-
-    public static string GetLogsTimestamp() => Core.LocalAdmin.Configuration is { LaLogsUseUtc: true }
-        ? GetLogsUtcTimestamp()
-        : GetLogsLocalTimestamp();
-
-    private static string GetLiveViewLocalTimestamp() => $"[{DateTime.Now.ToString(Core.LocalAdmin.Configuration!.LaLiveViewTimeFormat, CultureInfo.InvariantCulture)}]";
-
-    private static string GetLiveViewUtcTimestamp() => $"[{DateTime.UtcNow.ToString(Core.LocalAdmin.Configuration!.LaLiveViewTimeFormat, CultureInfo.InvariantCulture)}]";
-
-    private static string GetLiveViewTimestamp() => Core.LocalAdmin.Configuration == null ? GetLogsLocalTimestamp() :
-        Core.LocalAdmin.Configuration.LaLiveViewUseUtc ? GetLiveViewUtcTimestamp() : GetLiveViewLocalTimestamp();
-
-    private static string GetLiveViewPadding()
+    public static string GetLogsTimestamp()
     {
-        if (_liveTimestampPadding == null)
-        {
-            int l = GetLiveViewTimestamp().Length + 1;
-            _liveTimestampPadding = "\n";
-            for (int i = 0; i < l; i++)
-                _liveTimestampPadding += " ";
-        }
+        DateTime now = Core.LocalAdmin.Configuration is { LaLogsUseUtc: true } ? DateTime.UtcNow : DateTime.Now;
+        string format = Core.LocalAdmin.Configuration is { LaLogsUseZForUtc: true }
+            ? "yyyy-MM-dd HH:mm:ss.fff zzz"
+            : "yyyy-MM-dd HH:mm:ss.fff";
 
-        return _liveTimestampPadding;
+        return $"[{now.ToString(format, CultureInfo.InvariantCulture)}]";
     }
 
-    private static string GetLogsPadding()
+    public static string GetLiveViewTimestamp()
     {
-        if (_logsTimestampPadding == null)
-        {
-            int l = GetLogsTimestamp().Length + 1;
-            _logsTimestampPadding = "\n";
-            for (int i = 0; i < l; i++)
-                _logsTimestampPadding += " ";
-        }
+        DateTime now = Core.LocalAdmin.Configuration is { LaLiveViewUseUtc: true } ? DateTime.UtcNow : DateTime.Now;
+        string format = Core.LocalAdmin.Configuration?.LaLiveViewTimeFormat ?? "yyyy-MM-dd HH:mm:ss.fff";
 
-        return _logsTimestampPadding;
+        return $"[{now.ToString(format, CultureInfo.InvariantCulture)}]";
     }
 
-    public static void Write(string content, ConsoleColor color = ConsoleColor.White, int height = 0, bool log = true, bool display = true)
+
+    public static void Write(string content, ConsoleColor color = ConsoleColor.White, bool log = true, bool display = true, bool trimContent = true)
     {
-        lock (Lck)
+        lock (Lock)
         {
-            content = string.IsNullOrEmpty(content) ? string.Empty : content.TrimStart().Trim(ToTrim);
             bool multiline = !Core.LocalAdmin.NoPadding && content.Contains('\n', StringComparison.Ordinal);
+
+            if (trimContent)
+                content = content.TrimStart().Trim(ToTrim);
 
             if (display)
             {
@@ -90,25 +72,23 @@ public static class ConsoleUtil
                     Console.ForegroundColor = ConsoleColor.White;
                 }
 
-                if (height > 0 && !Core.LocalAdmin.NoSetCursor)
-                    Console.CursorTop += height;
-
-                Console.Write($"{GetLiveViewTimestamp()} {(multiline ? content.Replace("\n", GetLiveViewPadding(), StringComparison.Ordinal) : content)}");
-
+                Console.Write($"{GetLiveViewTimestamp()} {(multiline ? content.Replace("\n", LiveTimestampPadding, StringComparison.Ordinal) : content)}");
                 Console.ForegroundColor = ConsoleColor.White;
             }
 
             if (log)
-                Logger.Log($"{GetLogsTimestamp()} {(multiline ? content.Replace("\n", GetLogsPadding(), StringComparison.Ordinal) : content)}");
+                Logger.Log($"{GetLogsTimestamp()} {(multiline ? content.Replace("\n", LogsTimestampPadding, StringComparison.Ordinal) : content)}");
         }
     }
 
-    public static void WriteLine(string? content, ConsoleColor color = ConsoleColor.White, int height = 0, bool log = true, bool display = true, bool skipInputIntro = false)
+    public static void WriteLine(string content, ConsoleColor color = ConsoleColor.White, bool log = true, bool display = true, bool trimContent = true)
     {
-        lock (Lck)
+        lock (Lock)
         {
-            content = string.IsNullOrEmpty(content) ? string.Empty : content.Trim().Trim(ToTrim);
             bool multiline = !Core.LocalAdmin.NoPadding && content.Contains('\n', StringComparison.Ordinal);
+
+            if (trimContent)
+                content = content.TrimStart().Trim(ToTrim);
 
             if (display)
             {
@@ -121,35 +101,31 @@ public static class ConsoleUtil
                     Console.ForegroundColor = ConsoleColor.White;
                 }
 
-                if (height > 0 && !Core.LocalAdmin.NoSetCursor)
-                    Console.CursorTop += height;
-
                 ResetCurrentLine();
 
-                Console.WriteLine($"{GetLiveViewTimestamp()} {(multiline ? content.Replace("\n", GetLiveViewPadding(), StringComparison.Ordinal) : content)}");
-
+                Console.WriteLine($"{GetLiveViewTimestamp()} {(multiline ? content.Replace("\n", LiveTimestampPadding, StringComparison.Ordinal) : content)}");
                 Console.ForegroundColor = ConsoleColor.White;
 
-                if (Core.LocalAdmin.Configuration?.LaEnableNewCommandsInput ?? false && !skipInputIntro)
+                if (Core.LocalAdmin.Configuration is { LaEnableNewCommandsInput: true })
                     WriteCommandsInput();
             }
 
             if (log)
-                Logger.Log($"{GetLogsTimestamp()} {(multiline ? content.Replace("\n", GetLogsPadding(), StringComparison.Ordinal) : content)}");
+                Logger.Log($"{GetLogsTimestamp()} {(multiline ? content.Replace("\n", LogsTimestampPadding, StringComparison.Ordinal) : content)}");
         }
     }
 
     public static void ResetCurrentLine()
     {
-        lock (Lck)
+        lock (Lock)
         {
-            Console.Write("\r" + new string(' ', Console.WindowWidth) + "\r");
+            Console.Write($"\r{new string(' ', Console.WindowWidth)}\r");
         }
     }
 
     internal static void WriteCommandsInput()
     {
-        lock (Lck)
+        lock (Lock)
         {
             Console.Write(CommandsInput.IntroText);
             Console.Write(CommandsInput.CurrentInput);
@@ -158,7 +134,7 @@ public static class ConsoleUtil
 
     internal static void RemoveLastCharacter()
     {
-        lock (Lck)
+        lock (Lock)
         {
             Console.Write("\b \b");
         }
@@ -166,7 +142,7 @@ public static class ConsoleUtil
 
     internal static void WriteChar(char value)
     {
-        lock (Lck)
+        lock (Lock)
         {
             Console.Write(value);
         }

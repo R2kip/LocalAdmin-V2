@@ -6,7 +6,6 @@ using LocalAdmin.V2.IO.Logging;
 using LocalAdmin.V2.JSON;
 using LocalAdmin.V2.JSON.Objects;
 using System;
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -188,9 +187,8 @@ public sealed class LocalAdmin : IDisposable
             {
                 if (args.Length == 0 || !ushort.TryParse(args[0], out GamePort))
                 {
-                    ConsoleUtil.WriteLine("You can pass port number as first startup argument.", ConsoleColor.Green, skipInputIntro: true);
-                    Console.WriteLine(string.Empty);
-                    ConsoleUtil.Write($"Port number (default: {DefaultPort}): ", ConsoleColor.Green);
+                    ConsoleUtil.WriteLine("You can pass port number as first startup argument.", ConsoleColor.Green);
+                    ConsoleUtil.Write($"\r\nPort number (default: {DefaultPort}): ", ConsoleColor.Green);
 
                     ReadInput(input =>
                         {
@@ -532,7 +530,7 @@ public sealed class LocalAdmin : IDisposable
     /// </summary>
     private void StartSession()
     {
-        // Terminate the game, if the game process is exists
+        // Terminate the game if the game process exists
         if (_gameProcess is { HasExited: false })
             TerminateGame();
 
@@ -614,11 +612,11 @@ public sealed class LocalAdmin : IDisposable
                 {
                     Console.SetCursorPosition(0, currentLineCursor - 1);
 
-                    ConsoleUtil.WriteLine($"{string.Empty.PadLeft(Console.WindowWidth)}>>> {input}", ConsoleColor.DarkMagenta, -1);
+                    ConsoleUtil.WriteLine($"{string.Empty.PadLeft(Console.WindowWidth)}>>> {input}", ConsoleColor.DarkMagenta);
                     Console.SetCursorPosition(0, currentLineCursor);
                 }
                 else
-                    ConsoleUtil.WriteLine($">>> {input}", ConsoleColor.DarkMagenta, -1);
+                    ConsoleUtil.WriteLine($">>> {input}", ConsoleColor.DarkMagenta);
 
                 if (!_processRefreshFail && _gameProcess != null)
                 {
