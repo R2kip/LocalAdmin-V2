@@ -1,10 +1,3 @@
-using LocalAdmin.V2.Commands;
-using LocalAdmin.V2.Commands.Meta;
-using LocalAdmin.V2.IO;
-using LocalAdmin.V2.IO.ExitHandlers;
-using LocalAdmin.V2.IO.Logging;
-using LocalAdmin.V2.JSON;
-using LocalAdmin.V2.JSON.Objects;
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -14,6 +7,13 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using LocalAdmin.V2.Commands;
+using LocalAdmin.V2.Commands.Meta;
+using LocalAdmin.V2.IO;
+using LocalAdmin.V2.IO.ExitHandlers;
+using LocalAdmin.V2.IO.Logging;
+using LocalAdmin.V2.JSON;
+using LocalAdmin.V2.JSON.Objects;
 
 namespace LocalAdmin.V2.Core;
 /*
@@ -32,17 +32,8 @@ public sealed class LocalAdmin : IDisposable
     public const string VersionString = "2.6.0";
     private const ushort DefaultPort = 7777;
 
-    internal static bool Exited { get; private set; }
-
-    private static readonly Stopwatch RestartsStopwatch = new();
-    private static bool _firstRun = true;
-    private static string[] _gameArguments = [];
-    private static bool _processRefreshFail;
-    private static bool _noTrueColor;
-    private static bool _stdPrint;
-    private static bool _ignoreNextRestart;
-    private static bool _noTerminalTitle;
-    private static int _restarts = -1, _restartsLimit = 4, _restartsTimeWindow = 480; //480 seconds = 8 minutes
+    internal static readonly Stopwatch RestartsStopwatch = new();
+    internal static readonly Stopwatch HeartbeatStopwatch = new();
 
     internal readonly CommandService CommandService = new();
     private readonly string _scpslExecutable;
@@ -52,52 +43,11 @@ public sealed class LocalAdmin : IDisposable
     private uint _heartbeatRestartInSeconds;
     private Process? _gameProcess;
     private Task? _readerTask, _heartbeatMonitoringTask;
-    private static int? _processId;
-
-    internal static readonly Stopwatch HeartbeatStopwatch = new();
-    internal static LocalAdmin Singleton = null!;
-    internal static ushort GamePort;
-    internal static string? ConfigPath, CurrentConfigPath, LaLogsPath, GameLogsPath;
-    internal static ulong LogLengthLimit = 25000000000, LogEntriesLimit = 10000000000;
-    internal static Config? Configuration;
-    internal static DataJson? DataJson;
-    internal static bool NoSetCursor, PrintControlMessages, AutoFlush = true, EnableLogging = true, NoPadding;
 
     internal ShutdownAction ExitAction = ShutdownAction.Crash;
     internal bool DisableExitActionSignals;
     internal HeartbeatStatus CurrentHeartbeatStatus = HeartbeatStatus.Disabled;
     internal uint HeartbeatWarningStage;
-
-    internal TcpServer? Server { get; private set; }
-    internal bool EnableGameHeartbeat { get; private set; }
-
-    internal enum ShutdownAction : byte
-    {
-        Crash,
-        Shutdown,
-        SilentShutdown,
-        Restart,
-    }
-
-    private enum CaptureArgs : byte
-    {
-        None,
-        ArgsPassthrough,
-        ConfigPath,
-        LaLogsPath,
-        GameLogsPath,
-        RestartsLimit,
-        RestartsTimeWindow,
-        LogLengthLimit,
-        LogEntriesLimit,
-    }
-
-    internal enum HeartbeatStatus : byte
-    {
-        Disabled,
-        AwaitingFirstHeartbeat,
-        Active,
-    }
 
     internal LocalAdmin()
     {
@@ -113,6 +63,27 @@ public sealed class LocalAdmin : IDisposable
             Exit(1);
         }
     }
+
+    internal TcpServer? Server { get; private set; }
+    internal bool EnableGameHeartbeat { get; private set; }
+
+    internal static bool Exited { get; private set; }
+    private static bool _firstRun = true;
+    private static string[] _gameArguments = [];
+    private static bool _processRefreshFail;
+    private static bool _noTrueColor;
+    private static bool _stdPrint;
+    private static bool _ignoreNextRestart;
+    private static bool _noTerminalTitle;
+    private static int _restarts = -1, _restartsLimit = 4, _restartsTimeWindow = 480; //480 seconds = 8 minutes
+    private static int? _processId;
+    internal static LocalAdmin? Singleton;
+    internal static ushort GamePort;
+    internal static string? ConfigPath, CurrentConfigPath, LaLogsPath, GameLogsPath;
+    internal static ulong LogLengthLimit = 25000000000, LogEntriesLimit = 10000000000;
+    internal static Config? Configuration;
+    internal static DataJson? DataJson;
+    internal static bool NoSetCursor, PrintControlMessages, AutoFlush = true, EnableLogging = true, NoPadding;
 
     internal async Task Start(string[] args)
     {
@@ -174,7 +145,7 @@ public sealed class LocalAdmin : IDisposable
             {
                 DataJson = DataJson with
                 {
-                    EulaAccepted = DateTime.UtcNow
+                    EulaAccepted = DateTime.UtcNow,
                 };
                 await SaveJsonOrTerminate();
             }
@@ -524,9 +495,9 @@ public sealed class LocalAdmin : IDisposable
     }
 
     /// <summary>
-    /// Starts a session,
-    /// if the session has already begun,
-    /// then terminates it.
+    ///     Starts a session,
+    ///     if the session has already begun,
+    ///     then terminates it.
     /// </summary>
     private void StartSession()
     {
@@ -724,8 +695,8 @@ public sealed class LocalAdmin : IDisposable
                     return;
 
                 ConsoleUtil.WriteLine($"[STDOUT] {args.Data}", ConsoleColor.Gray,
-                    log: Configuration.LaLogStdoutStderr,
-                    display: printStd);
+                    Configuration.LaLogStdoutStderr,
+                    printStd);
             };
 
             _gameProcess!.ErrorDataReceived += (_, args) =>
@@ -734,8 +705,8 @@ public sealed class LocalAdmin : IDisposable
                     return;
 
                 ConsoleUtil.WriteLine($"[STDERR] {args.Data}", ConsoleColor.DarkMagenta,
-                    log: Configuration.LaLogStdoutStderr,
-                    display: printStd);
+                    Configuration.LaLogStdoutStderr,
+                    printStd);
             };
 
             _gameProcess!.BeginOutputReadLine();
@@ -1060,7 +1031,7 @@ public sealed class LocalAdmin : IDisposable
     }
 
     /// <summary>
-    /// Sets the terminal title if not disabled in the config or by command line arguments
+    ///     Sets the terminal title if not disabled in the config or by command line arguments
     /// </summary>
     private void SetTerminalTitle()
     {
@@ -1087,5 +1058,33 @@ public sealed class LocalAdmin : IDisposable
     {
         _idleMode = state;
         SetTerminalTitle();
+    }
+
+    internal enum ShutdownAction : byte
+    {
+        Crash,
+        Shutdown,
+        SilentShutdown,
+        Restart,
+    }
+
+    enum CaptureArgs : byte
+    {
+        None,
+        ArgsPassthrough,
+        ConfigPath,
+        LaLogsPath,
+        GameLogsPath,
+        RestartsLimit,
+        RestartsTimeWindow,
+        LogLengthLimit,
+        LogEntriesLimit,
+    }
+
+    internal enum HeartbeatStatus : byte
+    {
+        Disabled,
+        AwaitingFirstHeartbeat,
+        Active,
     }
 }

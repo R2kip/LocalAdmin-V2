@@ -5,13 +5,9 @@ namespace LocalAdmin.V2.IO;
 
 internal static class PathManager
 {
-    private static bool _configDirOverride;
-
     internal static readonly string GameUserDataRoot;
     internal static readonly string ConfigPath;
     internal static readonly string InternalJsonDataPath;
-
-    internal static bool CorrectPathFound { get; private set; }
 
     static PathManager()
     {
@@ -25,6 +21,9 @@ internal static class PathManager
 
         InternalJsonDataPath = $"{ConfigPath}localadmin_internal_data.json";
     }
+
+    internal static bool CorrectPathFound { get; private set; }
+    private static bool _configDirOverride;
 
     private static string GetSpecialFolderPath()
     {

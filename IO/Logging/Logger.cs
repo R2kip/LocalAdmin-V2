@@ -6,11 +6,11 @@ namespace LocalAdmin.V2.IO.Logging;
 
 public static class Logger
 {
+    internal const string LogFolderName = "LocalAdminLogs";
     private static StringBuilder? _sb;
     private static bool _logging;
     private static string? _logPath;
     private static ulong _totalLength, _totalEntries;
-    internal const string LogFolderName = "LocalAdminLogs";
 
     public static void Initialize()
     {

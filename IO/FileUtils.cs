@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -27,10 +26,7 @@ internal static class FileUtils
         }
         return OpenCore(path, mode, access, share);
 
-        static FileStream OpenCore(string path, FileMode mode, FileAccess access, FileShare share)
-        {
-            return new FileStream(path, mode, access, share, 4096, FileOptions.Asynchronous);
-        }
+        static FileStream OpenCore(string path, FileMode mode, FileAccess access, FileShare share) => new(path, mode, access, share, 4096, FileOptions.Asynchronous);
     }
 
     public static async ValueTask<FileStream?> TryOpenAsync(string path, FileAccess access, FileShare share, uint timeout = 2000)

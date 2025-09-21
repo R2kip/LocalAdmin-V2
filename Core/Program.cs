@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-
 [assembly: DisableRuntimeMarshalling]
 
 namespace LocalAdmin.V2.Core;

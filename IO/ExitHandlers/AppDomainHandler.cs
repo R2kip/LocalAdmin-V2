@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace LocalAdmin.V2.IO.ExitHandlers;
 

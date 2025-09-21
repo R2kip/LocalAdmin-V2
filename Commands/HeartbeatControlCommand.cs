@@ -7,6 +7,19 @@ namespace LocalAdmin.V2.Commands;
 
 internal sealed class HeartbeatControlCommand() : CommandBase("hbctrl", "Controls Heartbeat")
 {
+    private static string HeartbeatStatusString
+    {
+        get
+        {
+            return Core.LocalAdmin.Singleton?.CurrentHeartbeatStatus switch
+            {
+                Core.LocalAdmin.HeartbeatStatus.Disabled => "DISABLED",
+                Core.LocalAdmin.HeartbeatStatus.AwaitingFirstHeartbeat => "ACTIVE - AWAITING FIRST HEARTBEAT",
+                Core.LocalAdmin.HeartbeatStatus.Active => "ACTIVE - MONITORING",
+                _ => "(unknown)",
+            };
+        }
+    }
     internal override ValueTask Execute(string[] arguments)
     {
         if (!Core.LocalAdmin.Singleton.EnableGameHeartbeat)
@@ -68,19 +81,5 @@ internal sealed class HeartbeatControlCommand() : CommandBase("hbctrl", "Control
                 break;
         }
         return ValueTask.CompletedTask;
-    }
-
-    private static string HeartbeatStatusString
-    {
-        get
-        {
-            return Core.LocalAdmin.Singleton.CurrentHeartbeatStatus switch
-            {
-                Core.LocalAdmin.HeartbeatStatus.Disabled => "DISABLED",
-                Core.LocalAdmin.HeartbeatStatus.AwaitingFirstHeartbeat => "ACTIVE - AWAITING FIRST HEARTBEAT",
-                Core.LocalAdmin.HeartbeatStatus.Active => "ACTIVE - MONITORING",
-                _ => "(unknown)",
-            };
-        }
     }
 }

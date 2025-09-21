@@ -82,7 +82,7 @@ public static class LogCleaner
 
                             string d = name.Substring(6, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
-                                CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
+                                CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
                                 continue;
 
                             TimeSpan diff = now - date;
@@ -117,7 +117,7 @@ public static class LogCleaner
 
                     foreach (string file in Directory.GetFiles(root, "Round Logs Archive *", SearchOption.TopDirectoryOnly))
                     {
-                        string stage = string.Empty;
+                        var stage = string.Empty;
 
                         try
                         {
@@ -156,7 +156,7 @@ public static class LogCleaner
 
                     foreach (string dir in Directory.GetDirectories(root, "LA-ToCompress-*", SearchOption.TopDirectoryOnly))
                     {
-                        string stage = string.Empty;
+                        var stage = string.Empty;
 
                         try
                         {
@@ -208,7 +208,7 @@ public static class LogCleaner
                 {
                     foreach (string file in Directory.GetFiles(root, "LocalAdmin Log *", SearchOption.TopDirectoryOnly))
                     {
-                        string stage = string.Empty;
+                        var stage = string.Empty;
 
                         try
                         {

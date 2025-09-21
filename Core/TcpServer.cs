@@ -1,5 +1,3 @@
-using LocalAdmin.V2.IO;
-using LocalAdmin.V2.IO.Logging;
 using System;
 using System.Buffers;
 using System.Net;
@@ -8,28 +6,17 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using LocalAdmin.V2.IO;
+using LocalAdmin.V2.IO.Logging;
 
 namespace LocalAdmin.V2.Core;
 
 public class TcpServer
 {
-    private enum OutputCodes : byte
-    {
-        //0x00 - 0x0F - reserved for colors
-
-        RoundRestart = 0x10,
-        IdleEnter = 0x11,
-        IdleExit = 0x12,
-        ExitActionReset = 0x13,
-        ExitActionShutdown = 0x14,
-        ExitActionSilentShutdown = 0x15,
-        ExitActionRestart = 0x16,
-        Heartbeat = 0x17,
-    }
-
-    public event EventHandler<string>? Received;
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly Lock _lock = new();
+    private readonly UTF8Encoding _encoding = new(false, true);
     private TcpClient? _client;
     private NetworkStream? _networkStream;
 
@@ -38,12 +25,12 @@ public class TcpServer
     internal ushort ConsolePort;
     internal bool Connected;
     private int _txBuffer;
-    private readonly Lock _lck = new();
-    private readonly UTF8Encoding _encoding = new(false, true);
+
+    public event EventHandler<string>? Received;
 
     public void Start()
     {
-        lock (_lck)
+        lock (_lock)
         {
             _exit = false;
 
@@ -163,7 +150,7 @@ public class TcpServer
 
     public void Stop()
     {
-        lock (_lck)
+        lock (_lock)
         {
             if (Interlocked.Exchange(ref _exit, true))
                 return;
@@ -175,7 +162,7 @@ public class TcpServer
 
     public void WriteLine(string input)
     {
-        lock (_lck)
+        lock (_lock)
         {
             if (_exit)
                 return;
@@ -200,5 +187,19 @@ public class TcpServer
 
             ArrayPool<byte>.Shared.Return(buffer);
         }
+    }
+
+    private enum OutputCodes : byte
+    {
+        //0x00 - 0x0F - reserved for colors
+
+        RoundRestart = 0x10,
+        IdleEnter = 0x11,
+        IdleExit = 0x12,
+        ExitActionReset = 0x13,
+        ExitActionShutdown = 0x14,
+        ExitActionSilentShutdown = 0x15,
+        ExitActionRestart = 0x16,
+        Heartbeat = 0x17,
     }
 }

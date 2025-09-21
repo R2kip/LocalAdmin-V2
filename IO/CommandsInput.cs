@@ -16,6 +16,10 @@ internal static class CommandsInput
 
     private const int HistorySize = 15;
 
+    private static readonly ConcurrentQueue<string> CommandsQueue = new();
+    private static readonly List<string> CommandsHistory = [];
+    private static readonly Lock Lock = new();
+
     public static IReadOnlyList<string> History => CommandsHistory;
 
     public static string CurrentInput
@@ -29,10 +33,6 @@ internal static class CommandsInput
         }
         private set;
     }
-
-    private static readonly ConcurrentQueue<string> CommandsQueue = new();
-    private static readonly List<string> CommandsHistory = [];
-    private static readonly Lock Lock = new();
 
     private static bool _useNewMethod;
 
