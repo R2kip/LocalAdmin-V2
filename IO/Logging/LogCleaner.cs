@@ -82,7 +82,7 @@ public static class LogCleaner
 
                             string d = name.Substring(6, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
-                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
+                                CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
                                 continue;
 
                             TimeSpan diff = now - date;
@@ -132,7 +132,7 @@ public static class LogCleaner
 
                             string d = name.Substring(19, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
-                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
+                                CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
                                 continue;
 
                             TimeSpan diff = now - date;
@@ -223,7 +223,7 @@ public static class LogCleaner
 
                             string d = name.Substring(15, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
-                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
+                                CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
                                 continue;
 
                             TimeSpan diff = now - date;

@@ -43,9 +43,8 @@ public static class ConsoleUtil
 
     private static string GetLiveViewUtcTimestamp() => $"[{DateTime.UtcNow.ToString(Core.LocalAdmin.Configuration!.LaLiveViewTimeFormat, CultureInfo.InvariantCulture)}]";
 
-    private static string GetLiveViewTimestamp() => Core.LocalAdmin.Configuration == null ? GetLogsLocalTimestamp() : Core.LocalAdmin.Configuration.LaLiveViewUseUtc
-        ? GetLiveViewUtcTimestamp()
-        : GetLiveViewLocalTimestamp();
+    private static string GetLiveViewTimestamp() => Core.LocalAdmin.Configuration == null ? GetLogsLocalTimestamp() :
+        Core.LocalAdmin.Configuration.LaLiveViewUseUtc ? GetLiveViewUtcTimestamp() : GetLiveViewLocalTimestamp();
 
     private static string GetLiveViewPadding()
     {
@@ -144,7 +143,7 @@ public static class ConsoleUtil
     {
         lock (Lck)
         {
-            Console.Write("\r"+new string(' ', Console.WindowWidth)+"\r");
+            Console.Write("\r" + new string(' ', Console.WindowWidth) + "\r");
         }
     }
 

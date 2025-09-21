@@ -18,27 +18,27 @@ using System.Threading.Tasks;
 
 namespace LocalAdmin.V2.Core;
 /*
-    * Console colors:
-    * Gray - LocalAdmin log
-    * Red - critical error
-    * DarkGray - insignificant info
-    * Cyan - Header or important tip
-    * Yellow - warning
-    * DarkGreen - success
-    * Blue - normal SCPSL log
-*/
+ * Console colors:
+ * Gray - LocalAdmin log
+ * Red - critical error
+ * DarkGray - insignificant info
+ * Cyan - Header or important tip
+ * Yellow - warning
+ * DarkGreen - success
+ * Blue - normal SCPSL log
+ */
 
 public sealed class LocalAdmin : IDisposable
 {
     public const string VersionString = "2.6.0";
     private const ushort DefaultPort = 7777;
 
-    internal static bool Exited => _exit;
+    internal static bool Exited { get; private set; }
 
     private static readonly Stopwatch RestartsStopwatch = new();
     private static bool _firstRun = true;
     private static string[] _gameArguments = [];
-    private static bool _exit, _processRefreshFail;
+    private static bool _processRefreshFail;
     private static bool _noTrueColor;
     private static bool _stdPrint;
     private static bool _ignoreNextRestart;
@@ -173,7 +173,10 @@ public sealed class LocalAdmin : IDisposable
 
             if (DataJson!.EulaAccepted == null)
             {
-                DataJson = DataJson with { EulaAccepted = DateTime.UtcNow };
+                DataJson = DataJson with
+                {
+                    EulaAccepted = DateTime.UtcNow
+                };
                 await SaveJsonOrTerminate();
             }
 
@@ -185,8 +188,7 @@ public sealed class LocalAdmin : IDisposable
             {
                 if (args.Length == 0 || !ushort.TryParse(args[0], out GamePort))
                 {
-                    ConsoleUtil.WriteLine("You can pass port number as first startup argument.",
-                        ConsoleColor.Green, skipInputIntro: true);
+                    ConsoleUtil.WriteLine("You can pass port number as first startup argument.", ConsoleColor.Green, skipInputIntro: true);
                     Console.WriteLine(string.Empty);
                     ConsoleUtil.Write($"Port number (default: {DefaultPort}): ", ConsoleColor.Green);
 
@@ -200,8 +202,7 @@ public sealed class LocalAdmin : IDisposable
                         }, () => { },
                         () =>
                         {
-                            ConsoleUtil.WriteLine("Port number must be a unsigned short integer.",
-                                ConsoleColor.Red);
+                            ConsoleUtil.WriteLine("Port number must be a unsigned short integer.", ConsoleColor.Red);
                         });
                 }
 
@@ -480,9 +481,9 @@ public sealed class LocalAdmin : IDisposable
                 }
             }
 
-            if (_firstRun || _exit)
+            if (_firstRun || Exited)
             {
-                _exit = false;
+                Exited = false;
                 _firstRun = false;
                 CommandsInput.Start(Configuration.LaEnableNewCommandsInput);
             }
@@ -507,7 +508,7 @@ public sealed class LocalAdmin : IDisposable
             if (Configuration.LaDeleteOldLogs || Configuration.DeleteOldRoundLogs || Configuration.CompressOldRoundLogs)
                 LogCleaner.Initialize();
 
-            while (!_exit)
+            while (!Exited)
                 Thread.Sleep(250);
 
             // If the game was terminated intentionally, then wait, otherwise no
@@ -596,7 +597,7 @@ public sealed class LocalAdmin : IDisposable
             while (Server == null)
                 await Task.Delay(20);
 
-            while (!_exit)
+            while (!Exited)
             {
                 if (!CommandsInput.TryDequeueCommand(out string? input))
                 {
@@ -626,7 +627,7 @@ public sealed class LocalAdmin : IDisposable
                         if (_gameProcess.HasExited)
                         {
                             ConsoleUtil.WriteLine("Failed to send command - the game process was terminated...", ConsoleColor.Red);
-                            _exit = true;
+                            Exited = true;
                             continue;
                         }
                     }
@@ -669,7 +670,7 @@ public sealed class LocalAdmin : IDisposable
                     continue;
 
                 await Task.Delay(100);
-                _exit = true;
+                Exited = true;
             }
         }
     }
@@ -851,7 +852,7 @@ public sealed class LocalAdmin : IDisposable
             if (_processClosing)
                 return;
 
-            _exit = true;
+            Exited = true;
             _processClosing = true;
             LogCleaner.Abort();
             Logger.EndLogging();
@@ -988,7 +989,7 @@ public sealed class LocalAdmin : IDisposable
 
                 while (CurrentHeartbeatStatus == HeartbeatStatus.AwaitingFirstHeartbeat)
                 {
-                    if (_exit)
+                    if (Exited)
                         return;
 
                     switch (i)
@@ -1013,7 +1014,7 @@ public sealed class LocalAdmin : IDisposable
                 }
             }
 
-            while (!_exit)
+            while (!Exited)
             {
                 switch (CurrentHeartbeatStatus)
                 {
@@ -1043,7 +1044,7 @@ public sealed class LocalAdmin : IDisposable
                             DisableExitActionSignals = true;
                             ExitAction = ShutdownAction.Crash;
 
-                            _exit = true;
+                            Exited = true;
                             return;
                         }
 
@@ -1068,7 +1069,7 @@ public sealed class LocalAdmin : IDisposable
         if (_noTerminalTitle || Configuration?.SetTerminalTitle is false)
             return;
 
-        StringBuilder sb = new ();
+        StringBuilder sb = new();
 
         if (_idleMode)
             sb.Append("[IDLE] ");
@@ -1078,7 +1079,7 @@ public sealed class LocalAdmin : IDisposable
         if (GamePort != 0)
             sb.Append($" | Port: {GamePort}");
 
-        if (_processId is {} pid)
+        if (_processId is { } pid)
             sb.Append($" | Port: {pid}");
 
         Console.Title = sb.ToString();

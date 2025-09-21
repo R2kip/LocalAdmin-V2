@@ -31,6 +31,7 @@ internal sealed unsafe partial class WindowsHandler : IExitHandler
     }
 
     #region Native
+
     [LibraryImport("Kernel32", SetLastError = true)]
     private static partial int SetConsoleCtrlHandler(delegate* unmanaged<CtrlTypes, int> handler, int add);
 
@@ -42,5 +43,6 @@ internal sealed unsafe partial class WindowsHandler : IExitHandler
         CtrlLogoffEvent = 5,
         CtrlShutdownEvent = 6,
     }
+
     #endregion
 }

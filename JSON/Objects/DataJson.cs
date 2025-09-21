@@ -7,7 +7,8 @@ using System.Collections.Generic;
 
 namespace LocalAdmin.V2.JSON.Objects;
 
-public record DataJson(
+public record DataJson
+(
     string? GitHubPersonalAccessToken,
     DateTime? EulaAccepted,
     bool PluginManagerWarningDismissed,
@@ -15,7 +16,8 @@ public record DataJson(
     Dictionary<string, PluginVersionCache> PluginVersionCache,
     Dictionary<string, PluginAlias> PluginAliases);
 
-public readonly record struct PluginVersionCache(
+public readonly record struct PluginVersionCache
+(
     string Version,
     uint ReleaseId,
     DateTime PublishmentTime,

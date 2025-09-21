@@ -33,7 +33,7 @@ public static class ConfigWizard
         Console.WriteLine();
         var input = "0";
         while (!string.IsNullOrWhiteSpace(input) && !input.Equals("edit", StringComparison.OrdinalIgnoreCase) &&
-               !input.Equals("keep", StringComparison.OrdinalIgnoreCase))
+            !input.Equals("keep", StringComparison.OrdinalIgnoreCase))
         {
             Console.WriteLine("Do you want to edit that configuration? [edit/keep]: ");
             input = Console.ReadLine();
@@ -237,7 +237,7 @@ public static class ConfigWizard
         if (!silent)
         {
             while (!string.IsNullOrWhiteSpace(input) && !input.Equals("this", StringComparison.OrdinalIgnoreCase) &&
-                   !input.Equals("global", StringComparison.OrdinalIgnoreCase))
+                !input.Equals("global", StringComparison.OrdinalIgnoreCase))
             {
                 Console.WriteLine(
                     $"Do you want to save the configuration only for THIS server (on port {LocalAdmin.GamePort} or should it become a GLOBAL configuration (default one for all future servers - servers not configured yet)? [this/global]: ");

@@ -3,19 +3,22 @@ using System.Collections.Generic;
 
 namespace LocalAdmin.V2.JSON.Objects;
 
-public record ServerPluginsConfig(
+public record ServerPluginsConfig
+(
     Dictionary<string, InstalledPlugin> InstalledPlugins,
     Dictionary<string, Dependency> Dependencies,
     DateTime? LastUpdateCheck);
 
-public record InstalledPlugin(
+public record InstalledPlugin
+(
     string? TargetVersion,
     string? CurrentVersion,
     string? FileHash,
     DateTime InstallationDate,
     DateTime UpdateDate);
 
-public record Dependency(
+public record Dependency
+(
     string? FileHash,
     DateTime InstallationDate,
     DateTime UpdateDate,
