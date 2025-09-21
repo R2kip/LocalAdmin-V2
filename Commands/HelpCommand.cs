@@ -10,14 +10,13 @@ internal sealed class HelpCommand() : CommandBase("Help", "Prints all available 
 {
     internal override ValueTask Execute(string[] arguments)
     {
-        var commands = Core.LocalAdmin.Singleton?.CommandService.GetAllCommands().OrderBy(p => p.Name);
+        IOrderedEnumerable<CommandBase> commands = Core.LocalAdmin.Singleton.CommandService.GetAllCommands().OrderBy(p => p.Name);
 
         ConsoleUtil.WriteLine(string.Empty);
         ConsoleUtil.WriteLine("---- LocalAdmin Commands ----", ConsoleColor.DarkGray);
 
-        if (commands is not null)
-            foreach (var item in commands)
-                ConsoleUtil.WriteLine($"{item.Name.ToUpperInvariant()} - {item.Description}");
+        foreach (CommandBase item in commands)
+            ConsoleUtil.WriteLine($"{item.Name.ToUpperInvariant()} - {item.Description}");
 
         ConsoleUtil.WriteLine($"------------{Environment.NewLine}", ConsoleColor.DarkGray);
         ConsoleUtil.WriteLine("---- Game Commands ----", ConsoleColor.DarkGray);

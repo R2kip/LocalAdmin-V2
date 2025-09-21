@@ -79,7 +79,7 @@ internal sealed class HeartbeatControlCommand() : CommandBase("hbctrl", "Control
                 Core.LocalAdmin.HeartbeatStatus.Disabled => "DISABLED",
                 Core.LocalAdmin.HeartbeatStatus.AwaitingFirstHeartbeat => "ACTIVE - AWAITING FIRST HEARTBEAT",
                 Core.LocalAdmin.HeartbeatStatus.Active => "ACTIVE - MONITORING",
-                _ => "(unknown)"
+                _ => "(unknown)",
             };
         }
     }

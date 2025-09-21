@@ -114,30 +114,30 @@ public class Config
     {
         var cfg = new Config();
 
-        foreach (var line in lines)
+        foreach (string line in lines)
         {
             if (!line.Contains(": ", StringComparison.Ordinal))
                 continue;
 
-            var sp = line.Split(SplitArray, StringSplitOptions.None);
+            string[] sp = line.Split(SplitArray, StringSplitOptions.None);
             if (sp.Length != 2)
                 continue;
 
             switch (sp[0].ToLowerInvariant())
             {
-                case "restart_on_crash" when bool.TryParse(sp[1], out var b):
+                case "restart_on_crash" when bool.TryParse(sp[1], out bool b):
                     cfg.RestartOnCrash = b;
                     break;
 
-                case "enable_heartbeat" when bool.TryParse(sp[1], out var b):
+                case "enable_heartbeat" when bool.TryParse(sp[1], out bool b):
                     cfg.EnableHeartbeat = b;
                     break;
 
-                case "set_terminal_title" when bool.TryParse(sp[1], out var b):
+                case "set_terminal_title" when bool.TryParse(sp[1], out bool b):
                     cfg.SetTerminalTitle = b;
                     break;
 
-                case "la_live_view_use_utc" when bool.TryParse(sp[1], out var b):
+                case "la_live_view_use_utc" when bool.TryParse(sp[1], out bool b):
                     cfg.LaLiveViewUseUtc = b;
                     break;
 
@@ -145,77 +145,77 @@ public class Config
                     cfg.LaLiveViewTimeFormat = sp[1];
                     break;
 
-                case "la_show_stdout_and_stderr" when bool.TryParse(sp[1], out var b):
+                case "la_show_stdout_and_stderr" when bool.TryParse(sp[1], out bool b):
                     cfg.LaShowStdoutStderr = b;
                     break;
 
-                case "la_no_set_cursor" when bool.TryParse(sp[1], out var b):
+                case "la_no_set_cursor" when bool.TryParse(sp[1], out bool b):
                     cfg.LaNoSetCursor = b;
                     break;
 
-                case "enable_true_color" when bool.TryParse(sp[1], out var b):
+                case "enable_true_color" when bool.TryParse(sp[1], out bool b):
                     cfg.EnableTrueColor = b;
                     break;
 
-                case "enable_la_logs" when bool.TryParse(sp[1], out var b):
+                case "enable_la_logs" when bool.TryParse(sp[1], out bool b):
                     cfg.EnableLaLogs = b;
                     break;
 
-                case "la_logs_use_utc" when bool.TryParse(sp[1], out var b):
+                case "la_logs_use_utc" when bool.TryParse(sp[1], out bool b):
                     cfg.LaLogsUseUtc = b;
                     break;
 
-                case "la_logs_use_Z_for_utc" when bool.TryParse(sp[1], out var b):
+                case "la_logs_use_Z_for_utc" when bool.TryParse(sp[1], out bool b):
                     cfg.LaLogsUseZForUtc = b;
                     break;
 
-                case "la_log_auto_flush" when bool.TryParse(sp[1], out var b):
+                case "la_log_auto_flush" when bool.TryParse(sp[1], out bool b):
                     cfg.LaLogAutoFlush = b;
                     break;
 
-                case "la_log_stdout_and_stderr" when bool.TryParse(sp[1], out var b):
+                case "la_log_stdout_and_stderr" when bool.TryParse(sp[1], out bool b):
                     cfg.LaLogStdoutStderr = b;
                     break;
 
-                case "la_delete_old_logs" when bool.TryParse(sp[1], out var b):
+                case "la_delete_old_logs" when bool.TryParse(sp[1], out bool b):
                     cfg.LaDeleteOldLogs = b;
                     break;
 
-                case "la_logs_expiration_days" when ushort.TryParse(sp[1], out var b):
+                case "la_logs_expiration_days" when ushort.TryParse(sp[1], out ushort b):
                     cfg.LaLogsExpirationDays = b;
                     break;
 
-                case "delete_old_round_logs" when bool.TryParse(sp[1], out var b):
+                case "delete_old_round_logs" when bool.TryParse(sp[1], out bool b):
                     cfg.DeleteOldRoundLogs = b;
                     break;
 
-                case "round_logs_expiration_days" when ushort.TryParse(sp[1], out var b):
+                case "round_logs_expiration_days" when ushort.TryParse(sp[1], out ushort b):
                     cfg.RoundLogsExpirationDays = b;
                     break;
 
-                case "compress_old_round_logs" when bool.TryParse(sp[1], out var b):
+                case "compress_old_round_logs" when bool.TryParse(sp[1], out bool b):
                     cfg.CompressOldRoundLogs = b;
                     break;
 
-                case "round_logs_compression_threshold_days" when ushort.TryParse(sp[1], out var b):
+                case "round_logs_compression_threshold_days" when ushort.TryParse(sp[1], out ushort b):
                     cfg.RoundLogsCompressionThresholdDays = b;
                     break;
 
-                case "heartbeat_restart_in_seconds" when ushort.TryParse(sp[1], out var b):
+                case "heartbeat_restart_in_seconds" when ushort.TryParse(sp[1], out ushort b):
                     cfg.HeartbeatRestartInSeconds = b;
                     break;
 
-                case "heartbeat_span_max_threshold" when ushort.TryParse(sp[1], out var b):
+                case "heartbeat_span_max_threshold" when ushort.TryParse(sp[1], out ushort b):
                     cfg.HeartbeatSpanMaxThreshold = b;
                     break;
 
-                case "la_to_sl_buffer_size" when int.TryParse(sp[1], out var b):
+                case "la_to_sl_buffer_size" when int.TryParse(sp[1], out int b):
                     if (b <= 100)
                         b = 101;
                     cfg.LaToSlBufferSize = b;
                     break;
 
-                case "sl_to_la_buffer_size" when int.TryParse(sp[1], out var b):
+                case "sl_to_la_buffer_size" when int.TryParse(sp[1], out int b):
                     if (b <= 350)
                         b = 351;
                     cfg.SlToLaBufferSize = b;

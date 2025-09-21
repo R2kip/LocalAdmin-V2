@@ -23,7 +23,7 @@ namespace LocalAdmin.V2.IO.ExitHandlers
                 PosixSignalRegistration.Create((PosixSignal)10, handler), // SIGUSR1
                 PosixSignalRegistration.Create((PosixSignal)12, handler), // SIGUSR1
                 PosixSignalRegistration.Create(PosixSignal.SIGHUP, handler), // Terminal is closed
-                PosixSignalRegistration.Create(PosixSignal.SIGQUIT, handler) // QUIT pressed
+                PosixSignalRegistration.Create(PosixSignal.SIGQUIT, handler), // QUIT pressed
             ];
         }
 

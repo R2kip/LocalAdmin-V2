@@ -30,7 +30,7 @@ internal static class PathManager
     {
         try
         {
-            var path = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string path = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
             if (!string.IsNullOrWhiteSpace(path))
             {
@@ -78,9 +78,9 @@ internal static class PathManager
             if (!File.Exists("hoster_policy.txt"))
                 return;
 
-            var lines = File.ReadAllLines("hoster_policy.txt");
+            string[] lines = File.ReadAllLines("hoster_policy.txt");
 
-            foreach (var l in lines)
+            foreach (string l in lines)
             {
                 if (!l.Contains("gamedir_for_configs: true", StringComparison.OrdinalIgnoreCase))
                     continue;

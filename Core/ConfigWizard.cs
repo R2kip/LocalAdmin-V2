@@ -17,7 +17,7 @@ public static class ConfigWizard
             return;
         }
 
-        var curConfig = LocalAdmin.Configuration;
+        Config? curConfig = LocalAdmin.Configuration;
 
         Retry:
         Console.WriteLine("Welcome to LocalAdmin Configuration Wizard!");
@@ -54,7 +54,7 @@ public static class ConfigWizard
 
         if (BoolInput("Do you want to customize time format of timestamps in the LocalAdmin live view?"))
         {
-            var dt = DateTime.Now;
+            DateTime dt = DateTime.Now;
 
             Console.WriteLine($"1. Full timestamp: {dt.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture)} (yyyy-MM-dd HH:mm:ss.fff zzz)");
             Console.WriteLine($"2. Full timestamp w/o timezone: {dt.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)} (yyyy-MM-dd HH:mm:ss.fff)");
@@ -73,9 +73,9 @@ public static class ConfigWizard
 
             while (!tzPassed)
             {
-                var inputx = Console.ReadLine();
+                string? inputx = Console.ReadLine();
 
-                if (inputx == null || !ushort.TryParse(inputx, out var c)) continue;
+                if (inputx == null || !ushort.TryParse(inputx, out ushort c)) continue;
                 withoutTimezone = null;
 
                 switch (c)
@@ -202,7 +202,7 @@ public static class ConfigWizard
         while (true)
         {
             Console.WriteLine($"{question} [yes/no]: ");
-            var input = Console.ReadLine();
+            string? input = Console.ReadLine();
 
             if (input == null) continue;
             if (input.Equals("y", StringComparison.OrdinalIgnoreCase) ||
@@ -219,10 +219,10 @@ public static class ConfigWizard
         while (true)
         {
             Console.WriteLine($"{question} ");
-            var input = Console.ReadLine();
+            string? input = Console.ReadLine();
 
             if (input == null) continue;
-            if (ushort.TryParse(input, out var u))
+            if (ushort.TryParse(input, out ushort u))
                 return u;
         }
     }
@@ -249,7 +249,7 @@ public static class ConfigWizard
         if (LocalAdmin.ConfigPath != null)
         {
             LocalAdmin.CurrentConfigPath = LocalAdmin.ConfigPath;
-            var parent = Directory.GetParent(LocalAdmin.ConfigPath);
+            DirectoryInfo? parent = Directory.GetParent(LocalAdmin.ConfigPath);
 
             if (parent == null)
             {

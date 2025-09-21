@@ -22,7 +22,7 @@ public static class LogCleaner
         {
             Name = "LocalAdmin logs cleanup",
             Priority = ThreadPriority.Lowest,
-            IsBackground = true
+            IsBackground = true,
         };
 
         _cleanupThread.Start();
@@ -37,7 +37,7 @@ public static class LogCleaner
             if (_abort)
                 return;
 
-            var now = DateTime.Now;
+            DateTime now = DateTime.Now;
 
             if (_lastCleanup == null)
             {
@@ -61,13 +61,13 @@ public static class LogCleaner
             if (Core.LocalAdmin.Configuration!.DeleteOldRoundLogs ||
                 Core.LocalAdmin.Configuration.CompressOldRoundLogs)
             {
-                var root = Core.LocalAdmin.GameLogsPath ?? $"{PathManager.GameUserDataRoot}ServerLogs{Path.DirectorySeparatorChar}{Core.LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
+                string root = Core.LocalAdmin.GameLogsPath ?? $"{PathManager.GameUserDataRoot}ServerLogs{Path.DirectorySeparatorChar}{Core.LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
 
                 if (Directory.Exists(root))
                 {
-                    foreach (var file in Directory.GetFiles(root, "Round *", SearchOption.TopDirectoryOnly))
+                    foreach (string file in Directory.GetFiles(root, "Round *.txt", SearchOption.TopDirectoryOnly))
                     {
-                        string stage = string.Empty;
+                        var stage = string.Empty;
 
                         try
                         {
@@ -75,17 +75,17 @@ public static class LogCleaner
                                 return;
 
                             stage = "Processing file name";
-                            var name = Path.GetFileName(file);
+                            string name = Path.GetFileName(file);
                             if (name.Length < 25 || !name.StartsWith("Round ", StringComparison.Ordinal) ||
                                 !name.EndsWith(".txt", StringComparison.Ordinal))
                                 continue;
 
-                            var d = name.Substring(6, 10);
+                            string d = name.Substring(6, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
                                     CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
                                 continue;
 
-                            var diff = now - date;
+                            TimeSpan diff = now - date;
 
                             stage = "File name processed";
                             if (Core.LocalAdmin.Configuration.DeleteOldRoundLogs && diff.TotalDays >
@@ -115,7 +115,7 @@ public static class LogCleaner
                         }
                     }
 
-                    foreach (var file in Directory.GetFiles(root, "Round Logs Archive *", SearchOption.TopDirectoryOnly))
+                    foreach (string file in Directory.GetFiles(root, "Round Logs Archive *", SearchOption.TopDirectoryOnly))
                     {
                         string stage = string.Empty;
 
@@ -125,17 +125,17 @@ public static class LogCleaner
                                 return;
 
                             stage = "Processing file name";
-                            var name = Path.GetFileName(file);
+                            string name = Path.GetFileName(file);
                             if (name.Length < 29 || !name.StartsWith("Round Logs Archive ", StringComparison.Ordinal) ||
                                 !name.EndsWith(".zip", StringComparison.Ordinal))
                                 continue;
 
-                            var d = name.Substring(19, 10);
+                            string d = name.Substring(19, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
-                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
+                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
                                 continue;
 
-                            var diff = now - date;
+                            TimeSpan diff = now - date;
 
                             stage = "File name processed";
                             if (Core.LocalAdmin.Configuration.DeleteOldRoundLogs && diff.TotalDays >
@@ -154,7 +154,7 @@ public static class LogCleaner
                         }
                     }
 
-                    foreach (var dir in Directory.GetDirectories(root, "LA-ToCompress-*", SearchOption.TopDirectoryOnly))
+                    foreach (string dir in Directory.GetDirectories(root, "LA-ToCompress-*", SearchOption.TopDirectoryOnly))
                     {
                         string stage = string.Empty;
 
@@ -164,7 +164,7 @@ public static class LogCleaner
                                 return;
 
                             stage = "Processing directory name";
-                            var name = new DirectoryInfo(dir).Name;
+                            string name = new DirectoryInfo(dir).Name;
                             if (name.Length != 24 || !name.StartsWith("LA-ToCompress-", StringComparison.Ordinal))
                                 continue;
 
@@ -203,10 +203,10 @@ public static class LogCleaner
 
             if (Core.LocalAdmin.Configuration.LaDeleteOldLogs)
             {
-                var root = Core.LocalAdmin.LaLogsPath ?? $"{PathManager.GameUserDataRoot}{Logger.LogFolderName}{Path.DirectorySeparatorChar}{Core.LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
+                string root = Core.LocalAdmin.LaLogsPath ?? $"{PathManager.GameUserDataRoot}{Logger.LogFolderName}{Path.DirectorySeparatorChar}{Core.LocalAdmin.GamePort}{Path.DirectorySeparatorChar}";
                 if (Directory.Exists(root))
                 {
-                    foreach (var file in Directory.GetFiles(root, "LocalAdmin Log *", SearchOption.TopDirectoryOnly))
+                    foreach (string file in Directory.GetFiles(root, "LocalAdmin Log *", SearchOption.TopDirectoryOnly))
                     {
                         string stage = string.Empty;
 
@@ -216,17 +216,17 @@ public static class LogCleaner
                                 return;
 
                             stage = "Processing file name";
-                            var name = Path.GetFileName(file);
+                            string name = Path.GetFileName(file);
                             if (name.Length < 34 || !name.StartsWith("LocalAdmin Log ", StringComparison.Ordinal) ||
                                 !name.EndsWith(".txt", StringComparison.Ordinal))
                                 continue;
 
-                            var d = name.Substring(15, 10);
+                            string d = name.Substring(15, 10);
                             if (!DateTime.TryParseExact(d, "yyyy-MM-dd",
-                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
+                                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime date))
                                 continue;
 
-                            var diff = now - date;
+                            TimeSpan diff = now - date;
 
                             stage = "File name processed";
                             if (diff.TotalDays > Core.LocalAdmin.Configuration.LaLogsExpirationDays)

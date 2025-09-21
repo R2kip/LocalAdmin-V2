@@ -1,18 +1,17 @@
 using LocalAdmin.V2.Commands;
 using LocalAdmin.V2.Commands.Meta;
-using LocalAdmin.V2.Commands.PluginManager;
 using LocalAdmin.V2.IO;
 using LocalAdmin.V2.IO.ExitHandlers;
 using LocalAdmin.V2.IO.Logging;
 using LocalAdmin.V2.JSON;
 using LocalAdmin.V2.JSON.Objects;
-using LocalAdmin.V2.PluginsManager;
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,7 +35,6 @@ public sealed class LocalAdmin : IDisposable
 
     private static readonly ConcurrentQueue<string> InputQueue = new();
     private static readonly Stopwatch RestartsStopwatch = new();
-    private static string? _previousPat;
     private static bool _firstRun = true;
     private static string[] _gameArguments = [];
     private static bool _exit, _processRefreshFail;
@@ -63,9 +61,7 @@ public sealed class LocalAdmin : IDisposable
     internal static ulong LogLengthLimit = 25000000000, LogEntriesLimit = 10000000000;
     internal static Config? Configuration;
     internal static DataJson? DataJson;
-    private string BaseWindowTitle =>
-        $"{(_idleMode ? "[IDLE] " : string.Empty)}LocalAdmin v. {VersionString}{(GamePort != 0 ? $" | Port: {GamePort}" : string.Empty)}{(_processId.HasValue ? $" | PID: {_processId}" : string.Empty)}";
-    internal static bool NoSetCursor, PrintControlMessages, AutoFlush = true, EnableLogging = true, NoPadding, DismissPluginsSecurityWarning;
+    internal static bool NoSetCursor, PrintControlMessages, AutoFlush = true, EnableLogging = true, NoPadding;
 
     internal ShutdownAction ExitAction = ShutdownAction.Crash;
     internal bool DisableExitActionSignals;
@@ -80,7 +76,7 @@ public sealed class LocalAdmin : IDisposable
         Crash,
         Shutdown,
         SilentShutdown,
-        Restart
+        Restart,
     }
 
     private enum CaptureArgs : byte
@@ -93,14 +89,14 @@ public sealed class LocalAdmin : IDisposable
         RestartsLimit,
         RestartsTimeWindow,
         LogLengthLimit,
-        LogEntriesLimit
+        LogEntriesLimit,
     }
 
     internal enum HeartbeatStatus : byte
     {
         Disabled,
         AwaitingFirstHeartbeat,
-        Active
+        Active,
     }
 
     internal LocalAdmin()
@@ -174,59 +170,10 @@ public sealed class LocalAdmin : IDisposable
         {
             await LoadJsonOrTerminate();
 
-            var autoEula = false;
-
             if (DataJson!.EulaAccepted == null)
             {
-                if (args.Contains("--acceptEULA", StringComparer.Ordinal) ||
-                    Environment.GetEnvironmentVariable("ACCEPT_SCPSL_EULA")?.ToUpperInvariant() is "1" or "TRUE")
-                {
-                    DataJson = DataJson with { EulaAccepted = DateTime.UtcNow };
-                    autoEula = true;
-
-                    await SaveJsonOrTerminate();
-                }
-                else
-                {
-                    ConsoleUtil.WriteLine($"Welcome to LocalAdmin version {VersionString}!", ConsoleColor.Cyan);
-                    ConsoleUtil.WriteLine("Before starting please read and accept the SCP:SL EULA.", ConsoleColor.Cyan);
-                    ConsoleUtil.WriteLine("You can find it on the following website: https://link.scpslgame.com/eula", ConsoleColor.Cyan);
-                    ConsoleUtil.WriteLine("", ConsoleColor.Cyan);
-                    ConsoleUtil.WriteLine("Do you accept the EULA? [yes/no]", ConsoleColor.Cyan);
-
-                    ReadInput(input =>
-                        {
-                            if (input == null)
-                                return false;
-
-                            switch (input.ToLowerInvariant())
-                            {
-                                case "y":
-                                case "yes":
-                                case "1":
-                                    DataJson = DataJson with { EulaAccepted = DateTime.UtcNow };
-                                    return true;
-
-                                case "n":
-                                case "no":
-                                case "nope":
-                                case "0":
-                                    ConsoleUtil.WriteLine(
-                                        "You have to accept the EULA to use LocalAdmin and SCP: Secret Laboratory Dedicated Server.",
-                                        ConsoleColor.Red);
-                                    Terminate();
-                                    return true;
-
-                                default:
-                                    return false;
-                            }
-
-                        }, () => { },
-                        () => { ConsoleUtil.WriteLine("Do you accept the EULA? [yes/no]", ConsoleColor.Red); });
-
-                    if (!_exit)
-                        await SaveJsonOrTerminate();
-                }
+                DataJson = DataJson with { EulaAccepted = DateTime.UtcNow };
+                await SaveJsonOrTerminate();
             }
 
             var reconfigure = false;
@@ -258,13 +205,12 @@ public sealed class LocalAdmin : IDisposable
 
                 var capture = CaptureArgs.None;
 
-                foreach (var arg in args)
+                foreach (string arg in args)
                 {
                     switch (capture)
                     {
                         case CaptureArgs.None:
-                            if (arg.StartsWith('-') &&
-                                !arg.StartsWith("--", StringComparison.Ordinal) && arg.Length > 1)
+                            if (arg.StartsWith('-') && !arg.StartsWith("--", StringComparison.Ordinal) && arg.Length > 1)
                             {
                                 for (var i = 1; i < arg.Length; i++)
                                 {
@@ -306,87 +252,82 @@ public sealed class LocalAdmin : IDisposable
                                             break;
                                     }
                                 }
+                                break;
                             }
-                            else
-                                switch (arg)
-                                {
-                                    case "--noSetCursor":
-                                        NoSetCursor = true;
-                                        break;
+                            switch (arg)
+                            {
+                                case "--noSetCursor":
+                                    NoSetCursor = true;
+                                    break;
 
-                                    case "--printControl":
-                                        PrintControlMessages = true;
-                                        break;
+                                case "--printControl":
+                                    PrintControlMessages = true;
+                                    break;
 
-                                    case "--noAutoFlush":
-                                        AutoFlush = false;
-                                        break;
+                                case "--noAutoFlush":
+                                    AutoFlush = false;
+                                    break;
 
-                                    case "--noLogs":
-                                        EnableLogging = false;
-                                        break;
+                                case "--noLogs":
+                                    EnableLogging = false;
+                                    break;
 
-                                    case "--reconfigure":
-                                        reconfigure = true;
-                                        break;
+                                case "--reconfigure":
+                                    reconfigure = true;
+                                    break;
 
-                                    case "--printStd":
-                                        _stdPrint = true;
-                                        break;
+                                case "--printStd":
+                                    _stdPrint = true;
+                                    break;
 
-                                    case "--useDefault":
-                                        useDefault = true;
-                                        break;
+                                case "--useDefault":
+                                    useDefault = true;
+                                    break;
 
-                                    case "--noAlign":
-                                        NoPadding = true;
-                                        break;
+                                case "--noAlign":
+                                    NoPadding = true;
+                                    break;
 
-                                    case "--disableTrueColor":
-                                        _noTrueColor = true;
-                                        break;
+                                case "--disableTrueColor":
+                                    _noTrueColor = true;
+                                    break;
 
-                                    case "--dismissPluginManagerSecurityWarning":
-                                        ConsoleUtil.WriteLine("Plugin manager has been enabled. USE AT YOUR OWN RISK!", ConsoleColor.Yellow);
-                                        DismissPluginsSecurityWarning = true;
-                                        break;
+                                case "--config":
+                                    capture = CaptureArgs.ConfigPath;
+                                    break;
 
-                                    case "--config":
-                                        capture = CaptureArgs.ConfigPath;
-                                        break;
+                                case "--logs":
+                                    capture = CaptureArgs.LaLogsPath;
+                                    break;
 
-                                    case "--logs":
-                                        capture = CaptureArgs.LaLogsPath;
-                                        break;
+                                case "--gameLogs":
+                                    capture = CaptureArgs.GameLogsPath;
+                                    break;
 
-                                    case "--gameLogs":
-                                        capture = CaptureArgs.GameLogsPath;
-                                        break;
+                                case "--restartsLimit":
+                                    capture = CaptureArgs.RestartsLimit;
+                                    break;
 
-                                    case "--restartsLimit":
-                                        capture = CaptureArgs.RestartsLimit;
-                                        break;
+                                case "--restartsTimeWindow":
+                                    capture = CaptureArgs.RestartsTimeWindow;
+                                    break;
 
-                                    case "--restartsTimeWindow":
-                                        capture = CaptureArgs.RestartsTimeWindow;
-                                        break;
+                                case "--logLengthLimit":
+                                    capture = CaptureArgs.LogLengthLimit;
+                                    break;
 
-                                    case "--logLengthLimit":
-                                        capture = CaptureArgs.LogLengthLimit;
-                                        break;
+                                case "--logEntriesLimit":
+                                    capture = CaptureArgs.LogEntriesLimit;
+                                    break;
 
-                                    case "--logEntriesLimit":
-                                        capture = CaptureArgs.LogEntriesLimit;
-                                        break;
+                                case "--noTerminalTitle":
+                                    _noTerminalTitle = true;
+                                    break;
 
-                                    case "--noTerminalTitle":
-                                        _noTerminalTitle = true;
-                                        break;
-
-                                    case "--":
-                                        capture = CaptureArgs.ArgsPassthrough;
-                                        break;
-                                }
+                                case "--":
+                                    capture = CaptureArgs.ArgsPassthrough;
+                                    break;
+                            }
                             break;
 
                         case CaptureArgs.ArgsPassthrough:
@@ -437,7 +378,7 @@ public sealed class LocalAdmin : IDisposable
                                 ConsoleUtil.WriteLine(
                                     "logLengthLimit argument value must be an integer greater or equal to 0.",
                                     ConsoleColor.Red);
-                                LogLengthLimit = 25000000000;
+                                LogLengthLimit = 25000000000UL;
                             }
 
                             capture = CaptureArgs.None;
@@ -455,7 +396,7 @@ public sealed class LocalAdmin : IDisposable
                                 ConsoleUtil.WriteLine(
                                     "logEntriesLimit argument value must be an integer greater or equal to 0.",
                                     ConsoleColor.Red);
-                                LogEntriesLimit = 10000000000;
+                                LogEntriesLimit = 10000000000UL;
                             }
 
                             capture = CaptureArgs.None;
@@ -539,9 +480,6 @@ public sealed class LocalAdmin : IDisposable
             SetupReader();
 
             StartSession();
-
-            if (autoEula)
-                ConsoleUtil.WriteLine("SCP: Secret Laboratory EULA (https://link.scpslgame.com/eula) was accepted by providing a startup argument or setting an environment variable.", ConsoleColor.Yellow);
 
             if (!EnableLogging)
                 ConsoleUtil.WriteLine("Logging has been disabled.", ConsoleColor.Red);
@@ -628,7 +566,7 @@ public sealed class LocalAdmin : IDisposable
         Server = new TcpServer();
         Server.Received += (_, line) =>
         {
-            if (!byte.TryParse(line.AsSpan(0, 1), NumberStyles.HexNumber, null, out var colorValue))
+            if (!byte.TryParse(line.AsSpan(0, 1), NumberStyles.HexNumber, null, out byte colorValue))
                 colorValue = (byte)ConsoleColor.Gray;
 
             ConsoleUtil.WriteLine(line[1..], (ConsoleColor)colorValue);
@@ -642,7 +580,7 @@ public sealed class LocalAdmin : IDisposable
         {
             while (!_exit)
             {
-                var input = Console.ReadLine();
+                string? input = Console.ReadLine();
 
                 if (string.IsNullOrWhiteSpace(input))
                     continue;
@@ -654,6 +592,9 @@ public sealed class LocalAdmin : IDisposable
 
     private void SetupReader()
     {
+        _readerTask = ReaderTaskMethod();
+        return;
+
         async Task ReaderTaskMethod()
         {
             while (Server == null)
@@ -661,7 +602,7 @@ public sealed class LocalAdmin : IDisposable
 
             while (!_exit)
             {
-                if (!InputQueue.TryDequeue(out var input))
+                if (!InputQueue.TryDequeue(out string? input))
                 {
                     await Task.Delay(65);
                     continue;
@@ -670,7 +611,7 @@ public sealed class LocalAdmin : IDisposable
                 if (string.IsNullOrWhiteSpace(input))
                     continue;
 
-                var currentLineCursor = NoSetCursor ? 0 : Console.CursorTop;
+                int currentLineCursor = NoSetCursor ? 0 : Console.CursorTop;
 
                 if (currentLineCursor > 0)
                 {
@@ -699,12 +640,12 @@ public sealed class LocalAdmin : IDisposable
                     }
                 }
 
-                var split = input.Split(' ');
+                string[] split = input.TrimStart(' ').Split(' ');
 
                 if (split.Length == 0) continue;
-                var name = split[0].ToUpperInvariant();
+                string name = split[0].ToUpperInvariant();
 
-                var command = CommandService.GetCommandByName(name);
+                CommandBase? command = CommandService.GetCommandByName(name);
 
                 if (command != null)
                 {
@@ -733,8 +674,6 @@ public sealed class LocalAdmin : IDisposable
                 _exit = true;
             }
         }
-
-        _readerTask = ReaderTaskMethod();
     }
 
     private void RunScpsl()
@@ -742,9 +681,8 @@ public sealed class LocalAdmin : IDisposable
         if (File.Exists(_scpslExecutable))
         {
             ConsoleUtil.WriteLine($"Executing: {_scpslExecutable}", ConsoleColor.DarkGreen);
-            var printStd = Configuration!.LaShowStdoutStderr || _stdPrint;
-            var redirectStreams =
-                Configuration.LaLogStdoutStderr || printStd;
+            bool printStd = Configuration!.LaShowStdoutStderr || _stdPrint;
+            bool redirectStreams = Configuration.LaLogStdoutStderr || printStd;
 
             var startInfo = new ProcessStartInfo
             {
@@ -763,8 +701,8 @@ public sealed class LocalAdmin : IDisposable
                     Configuration.LaToSlBufferSize.ToString(),
                     $"-port{GamePort}",
                     $"-console{Server!.ConsolePort}",
-                    $"-id{Environment.ProcessId}"
-                }
+                    $"-id{Environment.ProcessId}",
+                },
             };
 
             if (_noTrueColor || !Configuration.EnableTrueColor)
@@ -815,7 +753,10 @@ public sealed class LocalAdmin : IDisposable
                         ConsoleUtil.WriteLine("Game process exited and has been killed.", ConsoleColor.Gray);
                         _gameProcess.Kill();
                     }
-                    else ConsoleUtil.WriteLine("Game process exited and has been killed, no need to kill it.", ConsoleColor.Gray);
+                    else
+                    {
+                        ConsoleUtil.WriteLine("Game process exited and has been killed, no need to kill it.", ConsoleColor.Gray);
+                    }
                 }
                 catch (Exception e)
                 {
@@ -874,14 +815,13 @@ public sealed class LocalAdmin : IDisposable
         CommandService.RegisterCommand(new HelpCommand());
         CommandService.RegisterCommand(new LicenseCommand());
         CommandService.RegisterCommand(new ResaveCommand());
-        CommandService.RegisterCommand(new PluginManagerCommand());
         CommandService.RegisterCommand(new LaCfgCommand());
         CommandService.RegisterCommand(new ExitCommand());
     }
 
     private static void ReadInput(Func<string?, bool> checkInput, Action validInputAction, Action invalidInputAction)
     {
-        var input = Console.ReadLine();
+        string? input = Console.ReadLine();
 
         while (!checkInput(input))
         {
@@ -980,15 +920,8 @@ public sealed class LocalAdmin : IDisposable
             }
             else
             {
-                DataJson = new DataJson(null, null, false, null,
-                    [], []);
+                DataJson = new DataJson(null, null, false, null, [], []);
                 await SaveJsonOrTerminate();
-            }
-
-            if (_previousPat != DataJson.GitHubPersonalAccessToken)
-            {
-                _previousPat = DataJson.GitHubPersonalAccessToken;
-                PluginInstaller.RefreshPat();
             }
         }
         catch (Exception ex)
@@ -1029,12 +962,9 @@ public sealed class LocalAdmin : IDisposable
     {
         switch (CurrentHeartbeatStatus)
         {
-            case HeartbeatStatus.Disabled when EnableGameHeartbeat:
-                return;
-
-            case HeartbeatStatus.Disabled:
+            case HeartbeatStatus.Disabled when !EnableGameHeartbeat:
                 ConsoleUtil.WriteLine("Received a heartbeat signal, but the heartbeat is disabled.", ConsoleColor.Yellow);
-                return;
+                break;
 
             case HeartbeatStatus.AwaitingFirstHeartbeat:
                 ConsoleUtil.WriteLine("Received first heartbeat. Silent crash detection is now active.", ConsoleColor.DarkGreen);
@@ -1050,6 +980,9 @@ public sealed class LocalAdmin : IDisposable
 
     private void StartHeartbeatMonitoring()
     {
+        _heartbeatMonitoringTask = HeartbeatMonitoringMethod();
+        return;
+
         async Task HeartbeatMonitoringMethod()
         {
             {
@@ -1122,7 +1055,6 @@ public sealed class LocalAdmin : IDisposable
                 }
             }
         }
-        _heartbeatMonitoringTask = HeartbeatMonitoringMethod();
     }
 
     ~LocalAdmin()
@@ -1138,7 +1070,20 @@ public sealed class LocalAdmin : IDisposable
         if (_noTerminalTitle || Configuration?.SetTerminalTitle is false)
             return;
 
-        Console.Title = BaseWindowTitle;
+        StringBuilder sb = new ();
+
+        if (_idleMode)
+            sb.Append("[IDLE] ");
+
+        sb.Append($"LocalAdmin v. {VersionString}");
+
+        if (GamePort != 0)
+            sb.Append($" | Port: {GamePort}");
+
+        if (_processId is {} pid)
+            sb.Append($" | Port: {pid}");
+
+        Console.Title = sb.ToString();
     }
 
     internal void SetIdleModeState(bool state)

@@ -40,7 +40,7 @@ internal sealed unsafe partial class WindowsHandler : IExitHandler
         CtrlBreakEvent = 1,
         CtrlCloseEvent = 2,
         CtrlLogoffEvent = 5,
-        CtrlShutdownEvent = 6
+        CtrlShutdownEvent = 6,
     }
     #endregion
 }

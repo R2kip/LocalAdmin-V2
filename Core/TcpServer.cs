@@ -24,7 +24,7 @@ public class TcpServer
         ExitActionShutdown = 0x14,
         ExitActionSilentShutdown = 0x15,
         ExitActionRestart = 0x16,
-        Heartbeat = 0x17
+        Heartbeat = 0x17,
     }
 
     public event EventHandler<string>? Received;
@@ -89,7 +89,7 @@ public class TcpServer
                                 await _networkStream.ReadExactlyAsync(lengthBuffer.AsMemory());
 
                                 var length = MemoryMarshal.Read<int>(lengthBuffer);
-                                var buffer = ArrayPool<byte>.Shared.Rent(length);
+                                byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
 
                                 await _networkStream.ReadExactlyAsync(buffer.AsMemory(0, length));
 
@@ -182,9 +182,9 @@ public class TcpServer
 
             const int offset = sizeof(int);
 
-            var buffer = ArrayPool<byte>.Shared.Rent(Encoding.UTF8.GetMaxByteCount(input.Length) + offset);
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(Encoding.UTF8.GetMaxByteCount(input.Length) + offset);
 
-            var length = _encoding.GetBytes(input.AsSpan(), buffer.AsSpan(offset));
+            int length = _encoding.GetBytes(input.AsSpan(), buffer.AsSpan(offset));
             MemoryMarshal.Write(buffer, length);
 
             length += offset;
