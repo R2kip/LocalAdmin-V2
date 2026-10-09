@@ -8,7 +8,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,12 +29,13 @@ namespace LocalAdmin.V2.Core;
 
 public sealed class LocalAdmin : IDisposable
 {
-    public const string VersionString = "2.5.16";
+    public const string VersionString = "2.5.18";
     private const ushort DefaultPort = 7777;
 
     private static readonly ConcurrentQueue<string> InputQueue = new();
     private static readonly Stopwatch RestartsStopwatch = new();
     private static string? _previousPat;
+    private static Thread? _keyboardInputReader;
     private static bool _firstRun = true;
     private static string _gameArguments = string.Empty;
     private static bool _exit, _processRefreshFail;
@@ -533,13 +533,10 @@ public sealed class LocalAdmin : IDisposable
                 }
             }
 
-            if (_firstRun || _exit)
-            {
-                _exit = false;
-                _firstRun = false;
-                SetupKeyboardInput();
-            }
+            _exit = false;
+            _firstRun = false;
 
+            SetupKeyboardInput();
             RegisterCommands();
             SetupReader();
 
@@ -613,7 +610,7 @@ public sealed class LocalAdmin : IDisposable
         ConsoleUtil.WriteLine($"SCP: Secret Laboratory - LocalAdmin v. {VersionString}", ConsoleColor.Cyan);
         ConsoleUtil.WriteLine(string.Empty, ConsoleColor.Cyan);
         ConsoleUtil.WriteLine("Licensed under The MIT License (use command \"license\" to get license text).", ConsoleColor.Cyan);
-        ConsoleUtil.WriteLine("Copyright by Łukasz \"zabszk\" Jurczyk and KernelError, 2019 - 2025", ConsoleColor.Cyan);
+        ConsoleUtil.WriteLine("Copyright by Łukasz \"zabszk\" Jurczyk and KernelError, 2019 - 2026", ConsoleColor.Cyan);
         ConsoleUtil.WriteLine(string.Empty, ConsoleColor.Cyan);
         ConsoleUtil.WriteLine("Type 'help' to get list of available commands.", ConsoleColor.Cyan);
         ConsoleUtil.WriteLine(string.Empty, ConsoleColor.Cyan);
@@ -685,18 +682,25 @@ public sealed class LocalAdmin : IDisposable
 
     private static void SetupKeyboardInput()
     {
-        new Task(() =>
-        {
-            while (!_exit)
-            {
-                var input = Console.ReadLine();
+        if (_keyboardInputReader is { IsAlive: true })
+            return;
 
+        _keyboardInputReader = new Thread(() =>
+        {
+            while (Console.ReadLine() is { } input)
+            {
                 if (string.IsNullOrWhiteSpace(input))
                     continue;
 
                 InputQueue.Enqueue(input);
             }
-        }).Start();
+        })
+        {
+            IsBackground = true,
+            Name = "LocalAdmin Keyboard Input"
+        };
+
+        _keyboardInputReader.Start();
     }
 
     private void SetupReader()
